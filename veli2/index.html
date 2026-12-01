@@ -1159,10 +1159,10 @@ function mView(){
   const prNow=D.promos.filter(promoNow).length;
   const NAV=[["","დავალებები",[["my","ჩემი დავალებები",0,"",IC.ucheck],["today","დღეს",todayCnt,"",IC.cal],["rev","შესამოწმებელი",rev,"",IC.rev],["all","ყველა დავალება",0,"",IC.all]]],
     ["","გუნდი",[["team","აგენტები",0,"",IC.team],["rep","ფოტო-რეპორტები",unseen,"",IC.rep],["chat","ჩატი",chatUnread(),"",IC.chat],["promo","აქციები",prNow,"pr",IC.promo],["orders","შეკვეთები",0,"",IC.orders],["files","ფაილები",0,"",IC.files]]],
-    ["","KAM მართვა",[["k-sales","გაყიდვები",0,"",IC.trend],["k-plan","გეგმა და შესრულება",0,"",IC.chart],["k-alerts","შეკვეთის კონტროლი",0,"",IC.orders],["k-assort","ასორტიმენტი და ფასები",0,"",IC.box],["k-promo","აქციები",0,"",IC.pct],["k-objects","ობიექტები",0,"",IC.pin],["k-import","მონაცემების ატვირთვა",0,"",IC.up]]],
+    ["","KAM მართვა",[["k-sales","გაყიდვები",0,"",IC.trend],["k-plan","გეგმა და შესრულება",0,"",IC.chart],["k-fc","გადატვირთვის პროგნოზი",0,"",IC.trend],["k-alerts","შეკვეთის კონტროლი",0,"",IC.orders],["k-assort","ასორტიმენტი და ფასები",0,"",IC.box],["k-promo","აქციები",0,"",IC.pct],["k-objects","ობიექტები",0,"",IC.pin],["k-import","მონაცემების ატვირთვა",0,"",IC.up]]],
     ["","კომუნიკაცია",[["cm-mail","მეილი",cmCnt("mail"),"",IC.mail],["cm-wa","WhatsApp",cmCnt("whatsapp"),"",IC.wa],["cm-viber","Viber",cmCnt("viber"),"",IC.viber]]],
     ["","სისტემა",[["settings","პარამეტრები",0,"",IC.gear]]]];
-  const TT={home:"მთავარი","cm-mail":"მეილი","cm-wa":"WhatsApp","cm-viber":"Viber",my:"ჩემი დავალებები",today:"დღეს",rev:"შესამოწმებელი",all:"ყველა დავალება",team:"აგენტები",rep:"ფოტო-რეპორტები",promo:"აქციები",orders:"შეკვეთები",files:"ფაილები",chat:"ჩატი","k-sales":"გაყიდვები","k-plan":"გეგმა და შესრულება","k-alerts":"შეკვეთის კონტროლი — ვინ შეწყვიტა შეკვეთა","k-assort":"ასორტიმენტი და ფასები","k-objects":"ობიექტები","k-import":"მონაცემების ატვირთვა","k-promo":"აქციები: დაგეგმვა და მარჟა",settings:"პარამეტრები"};
+  const TT={home:"მთავარი","cm-mail":"მეილი","cm-wa":"WhatsApp","cm-viber":"Viber",my:"ჩემი დავალებები",today:"დღეს",rev:"შესამოწმებელი",all:"ყველა დავალება",team:"აგენტები",rep:"ფოტო-რეპორტები",promo:"აქციები",orders:"შეკვეთები",files:"ფაილები",chat:"ჩატი","k-sales":"გაყიდვები","k-plan":"გეგმა და შესრულება","k-fc":"გადატვირთვის პროგნოზი — მომდევნო 3 თვე","k-alerts":"შეკვეთის კონტროლი — ვინ შეწყვიტა შეკვეთა","k-assort":"ასორტიმენტი და ფასები","k-objects":"ობიექტები","k-import":"მონაცემების ატვირთვა","k-promo":"აქციები: დაგეგმვა და მარჟა",settings:"პარამეტრები"};
   let h=`<aside class="side ${S.side?"open":""}"><div class="brandbox"><div class="lgm">MG</div><div><div class="bn">JDE vs MEGAKO</div><div class="bs">მეგაკო · მენეჯერი</div></div></div>
   <nav class="navs"><button class="ni ${S.tab==="home"?"on":""}" data-a="tab" data-v="home">${svg("home")}მთავარი</button>${NAV.map(([_,g,items])=>{const op=ngOpen(g,items),cnt=items.reduce((a,x)=>a+(+x[2]||0),0),cur=items.some(x=>x[0]===S.tab);return `<button class="ng2 ${op?"op":""} ${cur?"cur":""}" data-a="ngt" data-v="${g}" aria-expanded="${op}">${svg(NGI[g]||"all")}<span>${g}</span>${!op&&cnt?`<span class="nc">${cnt}</span>`:""}<svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`+(op?`<div class="ngi2">`+items.map(([v,l,c,cl,ic])=>`<button class="ni ${S.tab===v?"on":""}" data-a="tab" data-v="${v}">${l}${c?`<span class="nc ${cl}">${c}</span>`:""}</button>`).join("")+`</div>`:"")+(g==="გუნდი"?kNetNav():"")}).join("")}</nav>
   <div class="ucard"><div class="av2">მ</div><div><div class="un">მენეჯერი</div><div class="ur">${todayLine()}</div></div><button data-a="logout" title="გასვლა">${svg("out")}</button></div></aside><div class="side-bg" data-a="sidex"></div>
@@ -1803,6 +1803,7 @@ function kamView() {
   if (S.tab === "k-sales") { if (K.netLock) { K.f.nets = []; K.netLock = null; } return kSales(); }
   if (S.tab === "k-assort") return kAssort();
   if (S.tab === "k-plan") return kPlan();
+  if (S.tab === "k-fc") return fcView();
   if (S.tab === "k-objects") return K.code ? kObj() : kObjects();
   return "";
 }
@@ -2875,7 +2876,7 @@ const HSUB = {
   my: () => "პირადი სამუშაო სია", today: () => "დღეს და ვადაგადაცილებული", rev: () => "აგენტების შესრულებული — დასადასტურებელი", all: () => "ყველა აგენტის დავალება",
   team: () => (D.agents || []).length + " აგენტი · PIN, ქსელები, ტურები", rep: () => "ობიექტების ფოტოები · ნანახი / ახალი", chat: () => "გუნდის საერთო ჩატი",
   promo: () => "აგენტებისთვის მიმდინარე აქციები", orders: () => D.orderDates && D.orderDates[0] ? "ბოლო: " + fmtDate(D.orderDates[0]) : "აგენტების შეკვეთები", files: () => "პლანოგრამები, ფაილები აგენტებს",
-  "k-sales": () => "ქსელი, აგენტი, ბრენდი, ობიექტი", "k-plan": () => "გეგმა vs ფაქტი, სტატუსები", "k-alerts": () => "ვინ შეწყვიტა შეკვეთა", "k-assort": () => "შესასყიდი ფასები, რეტრო, მარჟა",
+  "k-sales": () => "ქსელი, აგენტი, ბრენდი, ობიექტი", "k-plan": () => "გეგმა vs ფაქტი, სტატუსები", "k-fc": () => "ნომენკლატურა × ქსელი, 3 თვე", "k-alerts": () => "ვინ შეწყვიტა შეკვეთა", "k-assort": () => "შესასყიდი ფასები, რეტრო, მარჟა",
   "k-promo": () => "დაგეგმვა, არქივი, ანაზღაურება", "k-objects": () => "ქსელების ობიექტები და აგენტები", "k-import": () => "გაყიდვები, ასორტიმენტი, ობიექტები (Excel)", settings: () => "PIN, ქსელები, სისტემა"
 };
 const HCOL = ["g", "b", "r", "y", "v", "c"];
@@ -4952,6 +4953,86 @@ Object.assign(A, {
   },
 });
 
+
+/* ---------- გადატვირთვის პროგნოზი: ბოლო 10 თვის საშუალო × კატეგორიის სეზონურობა ---------- */
+const FCS = { data: null, key: "", loading: false, err: "", net: "", cat: "", q: "", flag: "", open: {} };
+const FC_NETS = ["ორი ნაბიჯი", "მაგნიტი", "კალათა", "ჯიბე", "ექსპრეს ქსელი"];
+function fcInit() {
+  const key = String((K.info && K.info.max) || "") + "|" + (FCS.rk || 0);
+  if (FCS.key === key || FCS.loading) return;
+  FCS.loading = true; FCS.err = "";
+  scall("forecast", {}).then(r => { FCS.data = r; FCS.key = key; FCS.loading = false; render(); })
+    .catch(e => { FCS.err = errMsg(e); FCS.key = key; FCS.loading = false; render(); });
+}
+function fcRows() {
+  const d = FCS.data; if (!d || !d.rows) return [];
+  return d.rows.map(r => ({ net: r[0], cat: r[1], pn: r[2], f: [r[3], r[4], r[5]], base: r[6], last: r[7], ly: [r[8], r[9], r[10]], win: r[11], nm: r[12], flag: r[13] }));
+}
+function fcView() {
+  fcInit();
+  if (FCS.err && !FCS.data) return `<div class="empty"><b>პროგნოზი ვერ ჩაიტვირთა</b><div class="small muted">${esc(FCS.err)}</div><button class="btn sm" data-a="fcreload">თავიდან ცდა</button></div>`;
+  if (!FCS.data) return `<div class="empty"><b>პროგნოზი ითვლება…</b></div>`;
+  const d = FCS.data, M = d.months || [], all = fcRows();
+  const cats = [...new Set(all.map(r => r.cat))].sort();
+  const qn = norm(FCS.q || "");
+  const L = all.filter(r => (!FCS.net || r.net === FCS.net) && (!FCS.cat || r.cat === FCS.cat) && (FCS.flag === "" || String(r.flag) === FCS.flag) && (!qn || norm(r.pn).includes(qn)));
+  const sum = R => R.reduce((a, r) => { a.f[0] += r.f[0] || 0; a.f[1] += r.f[1] || 0; a.f[2] += r.f[2] || 0; a.ly[0] += r.ly[0] || 0; a.ly[1] += r.ly[1] || 0; a.ly[2] += r.ly[2] || 0; a.base += r.base || 0; a.last += r.last || 0; return a; }, { f: [0, 0, 0], ly: [0, 0, 0], base: 0, last: 0 });
+  const n = v => v == null ? "—" : Math.round(v).toLocaleString("en-US");
+  const chg = (a, b) => b > 0 ? `<span class="small ${a >= b ? "pcok" : "pcbad"}">${a >= b ? "+" : ""}${Math.round((a / b - 1) * 100)}%</span>` : "";
+  let h = `<div class="kbar"><div class="row" style="flex-wrap:wrap;gap:8px">
+    <span class="small muted">ბოლო ატვირთული თვე: <b>${kYm(d.last)}</b> · პროგნოზი: ${M.map(kYm).join(", ")}</span>
+    <button class="chip" data-a="fcreload" style="margin-left:auto">↻ გადათვლა</button><button class="chip" data-a="fcxl">⬇ Excel</button></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="chip ${!FCS.net ? "on" : ""}" data-a="fcnet" data-v="">ყველა ქსელი</button>${FC_NETS.map(x => `<button class="chip ${FCS.net === x ? "on" : ""}" data-a="fcnet" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+    <select data-fci="cat"><option value="">ყველა კატეგორია</option>${cats.map(c => `<option ${FCS.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <select data-fci="flag"><option value="">ყველა პოზიცია</option><option value="0" ${FCS.flag === "0" ? "selected" : ""}>ჩვეულებრივი</option><option value="2" ${FCS.flag === "2" ? "selected" : ""}>ახალი (≤3 თვე)</option><option value="1" ${FCS.flag === "1" ? "selected" : ""}>შეწყვეტილი</option></select>
+    <input type="text" data-fci="q" value="${esc(FCS.q)}" placeholder="ნომენკლატურა…" autocomplete="off"></div></div>`;
+  const t = sum(L);
+  h += `<div class="stats">${M.map((m, i) => `<div class="stat"><span>${kYm(m)}</span><b>${n(t.f[i])} ც.</b><span class="small muted">შარშან ${n(t.ly[i])} ${chg(t.f[i], t.ly[i])}</span></div>`).join("")}
+    <div class="stat"><span>საშ. თვე (ბოლო 10 თვე)</span><b>${n(t.base)} ც.</b><span class="small muted">${kYm(d.last)}: ${n(t.last)}</span></div></div>`;
+  h += `<div class="small muted" style="margin:-4px 0 8px">პროგნოზი = ნომენკლატურის თვიური საშუალო ბოლო 10 ატვირთულ თვეში (პირველი გაყიდვიდან) × კატეგორიის სეზონური კოეფიციენტი წინა წლების იმავე თვეებიდან. ბოლო 3 თვეში გაყიდვა თუ არ ყოფილა — 0. ყოველი ახალი თვის ატვირთვის შემდეგ ავტომატურად გადაითვლება.</div>`;
+  const head = `<tr><th>ნომენკლატურა</th>${M.map(m => `<th class="n">${kYm(m)}</th>`).join("")}<th class="n">3 თვე</th><th class="n">საშ. თვე</th><th class="n">${kYm(d.last)}</th>${M.map(m => `<th class="n">${kYm(kYmAdd(m, -12))}</th>`).join("")}</tr>`;
+  const cells = (a, b) => `${a.f.map(v => `<td class="n">${b ? "<b>" : ""}${n(v)}${b ? "</b>" : ""}</td>`).join("")}<td class="n">${n(a.f[0] + a.f[1] + a.f[2])}</td><td class="n">${n(a.base)}</td><td class="n">${n(a.last)}</td>${a.ly.map(v => `<td class="n muted">${n(v)}</td>`).join("")}`;
+  const tag = r => r.flag === 1 ? ` <span class="small pcbad">შეწყვეტილი?</span>` : r.flag === 2 ? ` <span class="small muted">ახალი · ${r.nm} თვე</span>` : "";
+  const grp = (R, kf) => { const G = {}; R.forEach(r => { const k = kf(r); (G[k] = G[k] || []).push(r); }); return G; };
+  const nets = FCS.net ? [FCS.net] : FC_NETS.filter(x => L.some(r => r.net === x));
+  let body = "";
+  nets.forEach(net => {
+    const RN = L.filter(r => r.net === net); if (!RN.length) return;
+    const kn = "n|" + net, opn = FCS.open[kn] != null ? FCS.open[kn] : !!FCS.net;
+    if (!FCS.net) body += `<tr class="trow" data-a="fcopen" data-v="${esc(kn)}" style="background:var(--soft,#f3f6f4)"><td><b>${opn ? "▾" : "▸"} ${esc(net)}</b></td>${cells(sum(RN), 1)}</tr>`;
+    if (!opn) return;
+    const C = grp(RN, r => r.cat);
+    Object.keys(C).sort((a, b) => sum(C[b]).f[0] - sum(C[a]).f[0]).forEach(c => {
+      const kc = "c|" + net + "|" + c, opc = FCS.open[kc] != null ? FCS.open[kc] : true;
+      body += `<tr class="trow" data-a="fcopen" data-v="${esc(kc)}"><td style="padding-left:${FCS.net ? 0 : 16}px"><b>${opc ? "▾" : "▸"} ${esc(c)}</b></td>${cells(sum(C[c]))}</tr>`;
+      if (opc) body += C[c].slice().sort((a, b) => b.f[0] - a.f[0] || b.base - a.base).map(r => `<tr><td style="padding-left:${FCS.net ? 22 : 38}px">${esc(r.pn)}${tag(r)}</td>${cells(r)}</tr>`).join("");
+    });
+  });
+  if (!body) body = `<tr><td colspan="${M.length * 2 + 4}" class="muted">ფილტრს არაფერი შეესაბამება</td></tr>`;
+  const ix = d.idx || {};
+  h += `<div class="tbl"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  h += `<details style="margin-top:10px"><summary class="small">სეზონური კოეფიციენტები კატეგორიებით</summary><div class="tbl"><table><thead><tr><th>კატეგორია</th>${M.map(m => `<th class="n">${kYm(m)}</th>`).join("")}</tr></thead><tbody>${Object.keys(ix).sort().map(c => `<tr><td>${esc(c)}</td>${(ix[c] || []).map(v => `<td class="n">${v == null ? "1 (მონაცემი არ არის)" : "×" + v}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+  return h;
+}
+document.addEventListener("change", e => { const el = e.target; if (el && el.dataset && el.dataset.fci && el.dataset.fci !== "q") { FCS[el.dataset.fci] = el.value; render(); } });
+document.addEventListener("input", e => { const el = e.target; if (el && el.dataset && el.dataset.fci === "q") { FCS.q = el.value; clearTimeout(FCS.qt); FCS.qt = setTimeout(render, 300); } });
+Object.assign(A, {
+  fcnet(v) { FCS.net = v; render(); },
+  fcopen(v) { const def = v.startsWith("c|") ? true : !!FCS.net; FCS.open[v] = !(FCS.open[v] != null ? FCS.open[v] : def); render(); },
+  fcreload() { FCS.rk = (FCS.rk || 0) + 1; FCS.data = null; render(); },
+  async fcxl() {
+    try {
+      await loadXLSX(); const d = FCS.data; if (!d) return; const M = d.months || [];
+      const L = fcRows().filter(r => (!FCS.net || r.net === FCS.net) && (!FCS.cat || r.cat === FCS.cat) && (FCS.flag === "" || String(r.flag) === FCS.flag));
+      const aoa = [["ქსელი", "კატეგორია", "ნომენკლატურა", ...M.map(kYm), "3 თვე ჯამი", "საშ. თვე (ბოლო 10)", kYm(d.last) + " ფაქტი", ...M.map(m => kYm(kYmAdd(m, -12)) + " ფაქტი"), "შენიშვნა"]];
+      L.forEach(r => aoa.push([r.net, r.cat, r.pn, ...r.f, r.f[0] + r.f[1] + r.f[2], r.base, r.last, ...r.ly, r.flag === 1 ? "ბოლო 3 თვეში გაყიდვა არ არის — შეწყვეტილი?" : r.flag === 2 ? `ახალი — ${r.nm} თვის მონაცემი` : ""]));
+      const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = [{ wch: 14 }, { wch: 12 }, { wch: 55 }]; ws["!autofilter"] = { ref: "A1:" + XLSX.utils.encode_col(aoa[0].length - 1) + aoa.length };
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "პროგნოზი");
+      XLSX.writeFile(wb, `გადატვირთვის პროგნოზი ${M.map(kYm).join("-")}.xlsx`);
+    } catch (er) { toast(errMsg(er)); }
+  },
+});
 </script>
 </body>
 </html>
