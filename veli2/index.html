@@ -982,9 +982,9 @@ function mySent(){const me=S.who;
   const a=D.reports.filter(r=>r.agent===me).map(r=>({id:r.id,store:r.store,note:r.note,time:r.time,photos:r.photos,seen:r.seen,what:"ფოტო-რეპორტი"}));
   const b=D.tasks.filter(t=>t.agent===me&&t.photos&&t.photos.length).map(t=>({id:t.id,store:t.store,note:t.agentNote,time:t.doneAt||t.createdAt||"",photos:t.photos,what:"დავალება: "+t.title,st:t.status}));
   return a.concat(b).sort((x,y)=>String(y.time).localeCompare(String(x.time)))}
-function sentView(){const f=S.sf,all=mySent(),l=photoFilter(all,f);
+function sentView(){const f=S.sf,all=mySent(),l=photoFilter(all.filter(r=>(!f.from||String(r.time).slice(0,10)>=f.from)&&(!f.to||String(r.time).slice(0,10)<=f.to)),f);
   let h=`<div class="filters"><select id="sfn" data-ch="sf-net">${opt("","ყველა ქსელი",f.net)}${photoNets(all).map(n=>opt(n,n==="—"?"ქსელის გარეშე":n,f.net)).join("")}</select>
-  <input type="search" id="sfq" data-in="sf-q" value="${esc(f.q)}" placeholder="მოძებნე ობიექტი — ნომერი ან სახელი" autocomplete="off">${f.net||f.q?`<button class="btn ghost" data-a="sfclr">მოხსნა</button>`:""}<span class="small muted">${l.length} / ${all.length}</span></div>`;
+  <input type="search" id="sfq" data-in="sf-q" value="${esc(f.q)}" placeholder="მოძებნე ობიექტი — ნომერი ან სახელი" autocomplete="off"><span class="morng"><label>დაწყება</label><input type="date" id="sfd" data-ch="sf-from" value="${esc(f.from||"")}"><label>დამთავრება</label><input type="date" id="sfd2" data-ch="sf-to" value="${esc(f.to||"")}"></span>${f.net||f.q||f.from||f.to?`<button class="btn ghost" data-a="sfclr">მოხსნა</button>`:""}<span class="small muted">${l.length} / ${all.length}</span></div>`;
   if(!l.length)return h+`<div class="empty"><b>${all.length?"ამ ფილტრით ვერ მოიძებნა":"ჯერ ფოტო არ გაგიგზავნია"}</b>${all.length?"":"გაგზავნილი ფოტოები აქ გამოჩნდება."}</div>`;
   h+=`<div class="cards pgal">${l.slice(0,f.n).map(r=>`<article class="card"><div class="row" style="justify-content:space-between"><span class="small">${esc(r.what)}</span><span class="mono muted">${esc(r.time)}</span></div>
     ${r.store?`<div class="small">${netOf(r.store)?`<span class="kind">${esc(netOf(r.store))}</span> `:""}<b>${esc(r.store)}</b></div>`:""}${r.note?`<div class="pre">${esc(r.note)}</div>`:""}
@@ -1261,7 +1261,7 @@ function repView(){const f=S.rf;
   let h=`<div class="chips" style="margin-bottom:8px"><button class="chip ${!f.sn?"on":""}" data-a="rfsn" data-v="">ყველა</button><button class="chip ${f.sn==="new"?"on":""}" data-a="rfsn" data-v="new">👁 არ მინახავს${nNew?` (${nNew})`:""}</button><button class="chip ${f.sn==="seen"?"on":""}" data-a="rfsn" data-v="seen">✓ ნანახი</button>${f.sn==="new"&&rs.length?`<button class="btn sm ghost" data-a="rfseenall">ყველა ხილულის ნანახად მონიშვნა (${Math.min(rs.length,f.n)})</button>`:""}</div><div class="filters">${msel("rfag",D.agents.map(a=>({v:a.name,l:a.name})),f.ag,v=>{f.ag=v;f.n=30})}
   <select id="rfn" data-ch="rf-net">${opt("","ყველა ქსელი",f.net||"")}${photoNets(D.reports).map(n=>opt(n,n==="—"?"ქსელის გარეშე":n,f.net||"")).join("")}</select>
   <input type="search" id="rfq" data-in="rf-q" value="${esc(f.q||"")}" placeholder="ობიექტი — ნომერი ან სახელი" autocomplete="off" style="max-width:260px">
-  <span class="morng"><label>-დან</label><input type="date" id="rfd" data-ch="rf-from" value="${esc(f.from||"")}"><label>-მდე</label><input type="date" id="rfd2" data-ch="rf-to" value="${esc(f.to||"")}"></span>${f.from||f.to||(f.ag&&f.ag.length)||f.net||f.q?`<button class="btn ghost" data-a="rfclr">ფილტრის მოხსნა</button>`:""}<span class="small muted">${rs.length} რეპორტი</span></div>`;
+  <span class="morng"><label>დაწყება</label><input type="date" id="rfd" data-ch="rf-from" value="${esc(f.from||"")}"><label>დამთავრება</label><input type="date" id="rfd2" data-ch="rf-to" value="${esc(f.to||"")}"></span>${f.from||f.to||(f.ag&&f.ag.length)||f.net||f.q?`<button class="btn ghost" data-a="rfclr">ფილტრის მოხსნა</button>`:""}<span class="small muted">${rs.length} რეპორტი</span></div>`;
   if(!rs.length)return h+`<div class="empty"><b>${D.reports.length?"ამ ფილტრით რეპორტი არ არის":"ფოტო-რეპორტები ჯერ არ არის"}</b>აგენტის მიერ დავალების გარეშე გამოგზავნილი ფოტოები აქ გამოჩნდება.</div>`;
   h+=`<div class="cards">${rs.slice(0,f.n).map(r=>`<article class="card ${r.seen?"":"unseen"}"><div class="row" style="justify-content:space-between"><b>${esc(r.agent)}</b><span class="mono muted">${esc(r.time)}</span></div>
   ${r.store?`<div class="small">${netOf(r.store)?`<span class="kind">${esc(netOf(r.store))}</span> `:""}ობიექტი: <b>${esc(r.store)}</b></div>`:""}${r.note?`<div class="pre">${esc(r.note)}</div>`:""}
@@ -1594,7 +1594,7 @@ const A={
     const ok=await act("sendChat",t,S.chatPh);S.chatBusy=false;if(ok){S.chatText="";S.chatPh=[];S.chatStick=true}render();const x=$("#chtx");if(x)x.focus()},
   pgo(v){const G=S.pgo||(S.pgo={});G[v]=!G[v];render()},
   abtog(){S.abOpen=!(S.abOpen!=null?S.abOpen:ls.get("mg.abOpen")==="1");ls.set("mg.abOpen",S.abOpen?"1":"0");render()},
-  asv(v){S.asv=v;render()},sfmore(){S.sf.n+=20;render()},sfclr(){S.sf={net:"",q:"",n:20};render()},
+  asv(v){S.asv=v;render()},sfmore(){S.sf.n+=20;render()},sfclr(){S.sf={net:"",q:"",from:"",to:"",n:20};render()},
   tobj(v){S.teamOpen=S.teamOpen===v?null:v;S.tq="";S.mtday=0;render()},
   async tourtog(v){const [i,k]=String(v).split("|"),key=(S._tk||[])[+k];if(!key)return;const T=D.tours=D.tours||{},old=(T[key]||[]).slice(),d=+i;
     const nw=(old.includes(d)?old.filter(x=>x!==d):old.concat(d)).sort();if(nw.length)T[key]=nw;else delete T[key];render();
@@ -1686,7 +1686,7 @@ document.addEventListener("change",async e=>{const el=e.target,k=el.dataset.ch;
   if(el.dataset.xls){const f=el.files[0];el.value="";if(f)onXls(f,el.dataset.xls);return}
   if(el.dataset.file==="nf"){const f=el.files[0];el.value="";if(f&&S.nf){S.nf.file=f;if(!S.nf.title)S.nf.title=f.name.replace(/\.[^.]+$/,"")}render();return}
   if(k){const v=el.value;
-    if(k.startsWith("q-"))S.q[k.slice(2)]=v;else if(k.startsWith("fl-"))S.fl[k.slice(3)]=v;else if(k.startsWith("rf-")){S.rf[k.slice(3)]=v;S.rf.n=30}else if(k==="sf-net"){S.sf.net=v;S.sf.n=20}
+    if(k.startsWith("q-"))S.q[k.slice(2)]=v;else if(k.startsWith("fl-"))S.fl[k.slice(3)]=v;else if(k.startsWith("rf-")){S.rf[k.slice(3)]=v;S.rf.n=30}else if(k==="sf-net"||k==="sf-from"||k==="sf-to"){S.sf[k.slice(3)]=v;S.sf.n=20}
     else if(k==="aft")S.af.task=v;else if(k==="ordd"){S.ord.date=v;S.ord.rows=null;S.ord.open={}}else if(k==="mod"){S.mo.date=v;if(S.mo.date2>v)S.mo.date2=v;S.mo.rows=null;S.mo.open=null}else if(k==="mod2"){S.mo.date2=v;S.mo.rows=null;S.mo.open=null}else if(k==="mo-net"){S.mo.net=v;S.mo.open=null}else if(k==="mo-ag"){S.mo.ag=v;S.mo.open=null}else if(k==="mo-sc"){S.mo.sc=v;S.mo.open=null}else if(k==="mo-st"){S.mo.st=v;S.mo.open=null}else if(k==="mo-cat"){S.mo.cat=v;S.mo.l1="";S.mo.open=null}else if(k==="mo-l1"){S.mo.l1=v;S.mo.open=null}
     else if(k==="imp-date"&&S.imp)S.imp.date=v;
     else if(k==="nf-to"&&S.nf)S.nf.to=v;else if(k.startsWith("pd-")&&S.pd)S.pd[k.slice(3)]=v;
