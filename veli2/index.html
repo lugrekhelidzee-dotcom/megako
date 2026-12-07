@@ -4823,7 +4823,7 @@ async function scall(op, a) {
   let r; try { r = await fetch(SAPI, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args: [S.pin, op, a || {}] }) }); } catch (e) { throw new Error("NetworkError: კავშირი ვერ შედგა"); }
   const j = await r.json(); if (!j || !j.ok) throw new Error((j && j.error) || "შეცდომა"); return j.r;
 }
-const SLV = { from: "", to: "", data: null, key: "", loading: false, info: null, lvl: "prod", net: "", ag: "", cat: "", q: "", open: {}, up: null };
+const SLV = { mode: "sum", ym: 0, early: false, mdata: null, mkey: "", mloading: false, from: "", to: "", data: null, key: "", loading: false, info: null, lvl: "prod", net: "", ag: "", cat: "", q: "", open: {}, up: null };
 const slPct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 : null;
 const slPf = p => p == null ? "—" : p.toFixed(1).replace(/\.0$/, "") + "%";
 const slCls = p => p == null ? "" : p >= 95 ? "pcok" : p < 85 ? "pcbad" : "";
@@ -4831,7 +4831,21 @@ const slCls = p => p == null ? "" : p >= 95 ? "pcok" : p < 85 ? "pcbad" : "";
 const slDow = d => new Date(d + "T12:00:00Z").getUTCDay();
 function bizAdd(d, n) { let x = d, k = 0, st = n >= 0 ? 1 : -1; while (k < Math.abs(n)) { x = addDays(x, st); const w = slDow(x); if (w !== 0 && w !== 6) k++; } return x; }
 function bizOn(d, dir) { let x = d; while ([0, 6].includes(slDow(x))) x = addDays(x, dir); return x; }
+function slInitM() {
+  if (!SLV.ym) { const n = new Date(); n.setDate(1); n.setMonth(n.getMonth() - 1); SLV.ym = n.getFullYear() * 100 + n.getMonth() + 1; }
+  const key = SLV.ym + "|" + (SLV.early ? 1 : 0);
+  if (SLV.mkey === key || SLV.mloading) return;
+  SLV.mloading = true; SLV.mkey = key;
+  scall("serviceM", { ym: SLV.ym, early: SLV.early }).then(r => {
+    if (SLV.mkey !== key) return; const P = (r && r.prods) || {};
+    const OB = ((r && r.objs) || []).map(e => ({ net: e[0], obj: e[1], ag: e[2] || "—" }));
+    SLV.mdata = { info: r, rows: ((r && r.rows) || []).map(e => { const o = OB[e[0]] || {}; return { net: o.net, obj: o.obj, ag: o.ag, pid: e[1], pn: P[e[1]] || "?", q: +e[2], fq: +e[3], v: +e[4], fv: +e[5], s: +e[6] + (+e[7] || 0), sx: +e[7] || 0 }; }), ords: [] };
+    SLV.mloading = false; render();
+  }).catch(e => { if (SLV.mkey !== key) return; SLV.mloading = false; SLV.mdata = { rows: [], ords: [], info: {} }; toast(errMsg(e)); render(); });
+}
+const slYmL = ym => `${MONTHS[ym % 100 - 1]} ${Math.floor(ym / 100)}`;
 function slInit() {
+  if (SLV.mode === "sum") return slInitM();
   const t = D.today || new Date().toISOString().slice(0, 10);
   if (!SLV.info) { if (!SLV.infoLoading) { SLV.infoLoading = true; scall("shipInfo").then(r => { SLV.info = r || {}; SLV.infoLoading = false; render(); }).catch(() => { SLV.info = {}; SLV.infoLoading = false; render(); }); } return; }
   // შეკვეთები ითვლება მომარაგების ბოლო დღეს გამოკლებული 2 დღე — მერე შეკვეთილი ჯერ არ წასულა
@@ -4860,11 +4874,19 @@ function slCells(a, bold) { const p = slPct(a.fq, a.q), pv = slPct(a.fv, a.v), w
 const SLH2 = `<th class="n">შეკვეთილი, ც.</th><th class="n" title="პერიოდში მიწოდებული სრულად (1C-ის ფაილი), მათ შორის ის, რისი შეკვეთაც ბაზაში არ არის">მიწოდებული, ც.</th><th class="n" title="შეკვეთილს გამოკლებული მიწოდებული (თითო ნომენკლატურაზე, მეტი მიწოდება არ ითვლება)">დანაკლისი, ც.</th><th class="n" title="min(მიწოდებული, შეკვეთილი) / შეკვეთილი">SL ცალით</th><th class="n" title="შეკვეთის ფასით">SL ₾</th>`;
 function slView() {
   slInit(); if (typeof ocLoad === "function") ocLoad();
-  const inf = SLV.info || {};
-  let h = `<label class="drop" style="display:block;border:2px dashed var(--brand,#1f7a5a);border-radius:12px;padding:12px;text-align:center;cursor:pointer;margin:4px 0 10px;font-weight:600">${SLV.up ? esc(SLV.up) : "📄 მომარაგების ფაილი — ჩააგდე აქ ან დააჭირე"}<div class="small muted" style="font-weight:400;margin-top:3px">${inf.n ? `ბაზაში: ${fmtDate(inf.from)} — ${fmtDate(inf.to)}` : "მომარაგება ჯერ არ არის ატვირთული"} · 1C „გაყიდვები“ დღეების მიხედვით</div><input type="file" accept=".xlsx,.xls" multiple data-slx="1" data-dropdef="1" hidden></label>`;
+  const inf = SLV.info || {}, SM = SLV.mode === "sum";
+  let h = `<div class="row" style="gap:6px;margin-bottom:8px"><button class="chip ${SM ? "on" : ""}" data-a="slmode" data-v="sum">Σ ჯამური (თვე)</button><button class="chip ${SM ? "" : "on"}" data-a="slmode" data-v="day">დღეების მიხედვით</button></div>`;
+  if (SM) {
+    const mi = (SLV.mdata && SLV.mdata.info) || {}, ms = mi.months || [SLV.ym];
+    h += `<div class="filters"><span class="morng"><label>მომარაგების თვე</label><select data-sli="ym">${ms.map(m => opt(String(m), slYmL(m), String(SLV.ym))).join("")}</select></span>
+      <label class="small row" style="gap:6px"><input type="checkbox" data-sli="early" ${SLV.early ? "checked" : ""}> ${mi.odt ? `+ ${fmtDate(bizAdd(mi.odt, 1))}-ის შეკვეთაც (წინსწრებით წასული)` : "+ მომდევნო დღის შეკვეთაც (წინსწრებით)"}</label>`;
+    if (SLV.mloading || !SLV.mdata) return h + `</div><div class="empty"><b>ითვლება…</b></div>`;
+  } else {
+  h += `<label class="drop" style="display:block;border:2px dashed var(--brand,#1f7a5a);border-radius:12px;padding:12px;text-align:center;cursor:pointer;margin:4px 0 10px;font-weight:600">${SLV.up ? esc(SLV.up) : "📄 მომარაგების ფაილი — ჩააგდე აქ ან დააჭირე"}<div class="small muted" style="font-weight:400;margin-top:3px">${inf.n ? `ბაზაში: ${fmtDate(inf.from)} — ${fmtDate(inf.to)}` : "მომარაგება ჯერ არ არის ატვირთული"} · 1C „გაყიდვები“ დღეების მიხედვით</div><input type="file" accept=".xlsx,.xls" multiple data-slx="1" data-dropdef="1" hidden></label>`;
   h += `<div class="filters"><span class="morng"><label>შეკვეთის თარიღი</label><input type="date" data-sli="from" value="${esc(SLV.from)}"><label>—</label><input type="date" data-sli="to" value="${esc(SLV.to)}"></span>`;
   if (SLV.loading || !SLV.data) return h + `</div><div class="empty"><b>ითვლება…</b></div>`;
-  const all = SLV.data.rows;
+  }
+  const DT = SM ? SLV.mdata : SLV.data, all = DT.rows;
   all.forEach(r => { if (!r.cat) { const c = slCat(r.pn); if (c[0]) { r.cat = c[0]; r.l1 = c[1]; } } });
   const nets = [...new Set(all.map(r => r.net))].sort(), ags = [...new Set(all.map(r => r.ag))].sort((a, b) => a.localeCompare(b, "ka")), cats = [...new Set(all.map(r => r.cat || "სხვა"))].sort((a, b) => a.localeCompare(b, "ka"));
   h += `<select data-sli="net">${opt("", "ყველა ქსელი", SLV.net)}${nets.map(n => opt(n, n, SLV.net)).join("")}</select><select data-sli="ag">${opt("", "ყველა აგენტი", SLV.ag)}${ags.map(n => opt(n, n, SLV.ag)).join("")}</select><select data-sli="cat">${opt("", "ყველა კატეგორია", SLV.cat)}${cats.map(n => opt(n, n, SLV.cat)).join("")}</select>
@@ -4875,12 +4897,15 @@ function slView() {
   h += `<div class="stats"><div class="stat"><span>SL ცალით</span><b class="${slCls(p)}">${slPf(p)}</b><span class="small muted">შეკვ. ${qtyf(t.q)} · მიწოდ. ${qtyf(t.s)} ც.${t.sx ? ` (მ.შ. შეკვეთის გარეშე ${qtyf(t.sx)})` : ""}</span></div>
     <div class="stat"><span>SL ₾</span><b class="${slCls(pv)}">${slPf(pv)}</b><span class="small muted">${money(t.fv)} / ${money(t.v)}</span></div>
     <div class="stat"><span>დანაკლისი</span><b>${qtyf(t.q - t.fq)} ც.</b><span class="small muted">${money(t.v - t.fv)} ₾</span></div>
-    ${(() => { const O = (SLV.data.ords || []).filter(o => o.map && (!SLV.net || o.net === SLV.net) && (!SLV.ag || o.ag === SLV.ag) && (!fq || norm(o.obj).includes(fq)));
+    ${SM ? "" : (() => { const O = (SLV.data.ords || []).filter(o => o.map && (!SLV.net || o.net === SLV.net) && (!SLV.ag || o.ag === SLV.ag) && (!fq || norm(o.obj).includes(fq)));
       let ok = 0, early = 0, late = 0, none = 0; O.forEach(o => { if (!o.d1) { none++; return; } const ex = bizAdd(o.od, 2); if (o.d1 === ex) ok++; else if (o.d1 < ex) early++; else late++; });
       const pc = n => O.length ? ` <span class="small muted">${Math.round(n / O.length * 100)}%</span>` : "";
       return `<div class="stat"><span>დროულად (2 სამუშ. დღეში)</span><b class="pcok">${ok}${pc(ok)}</b><span class="small muted">სულ ${O.length} შეკვეთა</span></div>
         <div class="stat"><span>წინსწრებით / დაგვიანებით</span><b>${early}${pc(early)} / <span class="${late ? "pcbad" : ""}">${late}</span>${pc(late)}</b></div>
         <div class="stat"><span>არ მიწოდებულა</span><b class="${none ? "pcbad" : ""}">${none}${pc(none)}</b></div>`; })()}</div>`;
+  if (SM) { const mi = SLV.mdata.info || {};
+    h += `<div class="small muted" style="margin:-4px 0 8px"><b>ჯამური:</b> შეკვეთილი = ${fmtDate(mi.odf)} — ${fmtDate(mi.odx || mi.odt)} აღებული შეკვეთები (2 სამუშაო დღით ადრე, რომ ${slYmL(SLV.ym)}-ში წასულიყო${SLV.early ? "; ბოლო დღე — წინსწრებით" : ""}); მიწოდებული = ${slYmL(SLV.ym)}-ის გაყიდვების ბაზა (თვეების მიხედვით). SL = min(მიწოდებული, შეკვეთილი) ობიექტი × ნომენკლატურის დონეზე, ჯამში.${mi.cut && mi.omin > mi.odf ? ` <span class="pcbad">ბაზაში შეკვეთები იწყება ${fmtDate(mi.omin)}-დან, ამიტომ მომარაგებას გამოკლებული აქვს ${fmtDate(SLV.ym ? String(SLV.ym).slice(0, 4) + "-" + String(SLV.ym).slice(4) + "-01" : "")} — ${fmtDate(addDays(mi.cut, -1))} მიწოდებული (${qtyf(+mi.trim || 0)} ც., დღიური ფაილიდან).</span>` : ""}</div>`;
+  } else
   h += `<div class="small muted" style="margin:-4px 0 8px">ობიექტის შეკვეთას ეთვლება მისი თარიღიდან იმავე ობიექტის მომდევნო შეკვეთამდე მიწოდებული (მაქს. 10 დღე). SL — თითო შეკვეთის პოზიციაზე, შეკვეთილზე მეტი არ ითვლება; „მიწოდებული“ = პერიოდის მთელი მომარაგება (1C-ის ფაილს ემთხვევა), მათ შორის ობიექტებზე, რომელთა შეკვეთაც ბაზაში არ არის (SL-ში ეს არ ითვლება; ობიექტებით ხედში „∅“ — მიუბმელი მყიდველი). მომარაგება 2 სამუშაო დღეში (ორშ→ოთხ, სამ→ხუთ, ოთხ→პარ, ხუთ→ორშ, პარ→სამ); ადრე — წინსწრებით, გვიან — დაგვიანებით. ${SLV.info && SLV.info.from ? `მომარაგების ფაილი: ${fmtDate(SLV.info.from)} — ${fmtDate(SLV.info.to)}, ამიტომ შეკვეთები ითვლება ${fmtDate(bizAdd(bizOn(SLV.info.from, 1), -2))} — ${fmtDate(bizAdd(bizOn(SLV.info.to, -1), -2))}.` : ""}</div>`;
   const tabs = [["prod", "ნომენკლატურით"], ["net", "ქსელებით"], ["ag", "აგენტებით"], ["obj", "ობიექტებით"]];
   h += `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs.map(([k, l]) => `<button class="chip ${SLV.lvl === k ? "on" : ""}" data-a="sllvl" data-v="${k}">${l}</button>`).join("")}<button class="chip" data-a="slxl">⬇ Excel</button></div>`;
@@ -4936,19 +4961,22 @@ document.addEventListener("change", async e => {
     catch (er) { SLV.up = null; render(); toast(errMsg(er)); }
     return;
   }
+  if (el.dataset.sli === "ym") { SLV.ym = +el.value; render(); return; }
+  if (el.dataset.sli === "early") { SLV.early = el.checked; render(); return; }
   if (el.dataset.sli) { const k = el.dataset.sli; SLV[k] = el.value; if (k === "to") SLV.toAuto = false; if (k === "from") SLV.fromAuto = false; if ((k === "from" || k === "to") && SLV.from > SLV.to) SLV.from = SLV.to; render(); }
 });
 document.addEventListener("input", e => { const el = e.target; if (el && el.dataset && el.dataset.sli === "q") { SLV.q = el.value; clearTimeout(SLV.qt); SLV.qt = setTimeout(render, 300); } });
 Object.assign(A, {
   sllvl(v) { SLV.lvl = v; render(); },
+  slmode(v) { SLV.mode = v; render(); },
   slopen(v) { const def = v.startsWith("c|"); SLV.open[v] = !(SLV.open[v] != null ? SLV.open[v] : def); render(); },
   async slxl() {
     try {
-      await loadXLSX(); const L = ((SLV.data && SLV.data.rows) || []).filter(r => (!SLV.net || r.net === SLV.net) && (!SLV.ag || r.ag === SLV.ag) && (!SLV.cat || (r.cat || "სხვა") === SLV.cat));
+      await loadXLSX(); const SD = SLV.mode === "sum" ? SLV.mdata : SLV.data; const L = ((SD && SD.rows) || []).filter(r => (!SLV.net || r.net === SLV.net) && (!SLV.ag || r.ag === SLV.ag) && (!SLV.cat || (r.cat || "სხვა") === SLV.cat));
       const aoa = [["ქსელი", "ობიექტი", "აგენტი", "კატეგორია", "ნომენკლატურა", "შეკვეთილი, ც.", "მიწოდებული, ც.", "შესრულებული (შეკვეთის ფარგლებში), ც.", "SL ცალით %", "შეკვეთა ₾", "SL ₾ %"]];
       L.forEach(r => aoa.push([r.net, r.obj, r.ag, r.cat || "", r.pn, r.q, r.s, r.fq, slPct(r.fq, r.q), r.v, slPct(r.fv, r.v)]));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "სერვის ლეველი");
-      XLSX.writeFile(wb, `სერვის ლეველი ${SLV.from}_${SLV.to}.xlsx`);
+      XLSX.writeFile(wb, SLV.mode === "sum" ? `სერვის ლეველი ჯამური ${SLV.ym}${SLV.early ? " +წინსწრ" : ""}.xlsx` : `სერვის ლეველი ${SLV.from}_${SLV.to}.xlsx`);
     } catch (er) { toast(errMsg(er)); }
   },
 });
