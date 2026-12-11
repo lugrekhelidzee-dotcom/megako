@@ -2028,6 +2028,8 @@ function kObjList() {
   const to0 = K.info.max, lim = to0 % 100 > 2 ? to0 - 2 : to0 - 100 + 10;
   (K.buyers.stats || []).forEach(b => { if (seen[b.code] || !b.last || b.last < lim) return;
     L.push({ net: b.net, code: b.sc || "", name: b.name, mg: b.name, bc: b.code, ag: b.ag || "", agf: "", region: "", last: b.last, m3: +b.m3 || 0, m3ly: +b.m3ly || 0, ytd: +b.ytd || 0, ytdly: +b.ytdly || 0, dir: 0 }); });
+  // შეკვეთებში პირველად გამოჩენილი ობიექტები — ცნობარში არ არის და აგენტი არ ჰყავს
+  (K.buyers.newObjs || []).forEach(n => L.push({ net: n.net, code: /^[MKSD]\d+$/.test(n.k || "") ? n.k : "", name: n.obj, mg: "", bc: "", ag: "", agf: "", region: "", last: null, m3: 0, m3ly: 0, ytd: 0, ytdly: 0, dir: 0, isNew: 1, nf: n.f, nl: n.l, nd: +n.nd || 0, ns: +n.s || 0, addr: n.addr && n.addr !== n.obj ? n.addr : "" }));
   return L;
 }
 function kObjects() {
@@ -2042,22 +2044,23 @@ function kObjects() {
   const ags = [...new Set(K.olist.map(x => x.ag || x.agf).filter(Boolean))].sort((a, b) => kAgent(a).localeCompare(kAgent(b)));
   const cut = to % 100 > 2 ? to - 2 : to - 100 + 10;
   let L = K.olist.filter(x => (!of.net || x.net === of.net) && agOk(of.ags, x.ag || x.agf) && (!q || norm([x.name, x.mg, x.code, x.bc, x.region].join(" ")).includes(q)));
-  const cnt = { nos: 0, down: 0, nodir: 0, nolink: 0 };
-  L.forEach(x => { if (x.bc && (!x.last || x.last < cut)) cnt.nos++; if (x.m3ly && x.m3 < x.m3ly * 0.8) cnt.down++; if (!x.dir) cnt.nodir++; if (x.dir && !x.bc) cnt.nolink++; });
+  const cnt = { nos: 0, down: 0, nodir: 0, nolink: 0, nw: 0 };
+  L.forEach(x => { if (x.isNew) cnt.nw++; if (x.bc && (!x.last || x.last < cut)) cnt.nos++; if (x.m3ly && x.m3 < x.m3ly * 0.8) cnt.down++; if (!x.dir) cnt.nodir++; if (x.dir && !x.bc) cnt.nolink++; });
   if (of.st === "nos") L = L.filter(x => x.bc && (!x.last || x.last < cut));
   if (of.st === "down") L = L.filter(x => x.m3ly && x.m3 < x.m3ly * 0.8);
   if (of.st === "nodir") L = L.filter(x => !x.dir);
   if (of.st === "nolink") L = L.filter(x => x.dir && !x.bc);
+  if (of.st === "new") L = L.filter(x => x.isNew);
   K.oVis = L;
-  const sk = of.sort; L.sort((a, b) => sk === "name" ? String(a.name).localeCompare(b.name) : sk === "d" ? (a.m3 - a.m3ly) - (b.m3 - b.m3ly) : (b[sk] || 0) - (a[sk] || 0));
+  const sk = of.sort; L.sort((a, b) => of.st === "new" ? String(b.nf).localeCompare(String(a.nf)) : sk === "name" ? String(a.name).localeCompare(b.name) : sk === "d" ? (a.m3 - a.m3ly) - (b.m3 - b.m3ly) : (b[sk] || 0) - (a[sk] || 0));
   const stb = (k, l, n) => `<button class="chip ${of.st === k ? "on" : ""}" data-a="kost" data-v="${k}">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
   let h = `<div class="kbar"><div class="row"><input type="search" id="koq" data-kin="oq" value="${esc(of.q)}" placeholder="ძებნა: დასახელება, კოდი, მისამართი…" style="max-width:320px">
     <select data-kch="onet"><option value="">ყველა ქსელი</option>${nets.map(n => `<option ${of.net === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     ${kAg() ? "" : msel("koag", ags.slice().sort((a, b) => (kMine(b) - kMine(a)) || kAgent(a).localeCompare(kAgent(b))).map(a => ({ v: a, l: kAgent(a) + (kMine(a) ? " ★" : "") })), of.ags || [], v => { of.ags = v; of.n = 100; }, { quick: mselQ("koag", [["★ ჩემი გუნდი", ags.filter(kMine)]]) })}
     <select data-kch="osort"><option value="m3" ${sk === "m3" ? "selected" : ""}>დალაგება: 3 თვის გაყიდვა</option><option value="ytd" ${sk === "ytd" ? "selected" : ""}>წლის გაყიდვა</option><option value="d" ${sk === "d" ? "selected" : ""}>ყველაზე დიდი ვარდნა</option><option value="name" ${sk === "name" ? "selected" : ""}>დასახელება</option></select>${kIsMgr() ? `<button class="btn sm ${K.onew ? "" : "pri"}" data-a="konew">${K.onew ? "✕ ფორმის დახურვა" : "＋ ახალი ობიექტი"}</button>` : ""}</div>
-    <div class="chips">${stb("", "ყველა", L.length && !of.st ? L.length : null)}${stb("nos", "3 თვე გაყიდვა არ აქვს", cnt.nos)}${stb("down", "ვარდნა >20%", cnt.down)}${stb("nodir", "ცნობარში არ არის", cnt.nodir)}${stb("nolink", "მეგაკოს ობიექტი არ არის მიბმული", cnt.nolink)}</div></div>`;
+    <div class="chips">${stb("", "ყველა", L.length && !of.st ? L.length : null)}${cnt.nw || of.st === "new" ? stb("new", "🆕 ახალი (შეკვეთებიდან)", cnt.nw) : ""}${stb("nos", "3 თვე გაყიდვა არ აქვს", cnt.nos)}${stb("down", "ვარდნა >20%", cnt.down)}${stb("nodir", "ცნობარში არ არის", cnt.nodir)}${stb("nolink", "მეგაკოს ობიექტი არ არის მიბმული", cnt.nolink)}</div>${cnt.nw && of.st !== "new" ? `<div class="small" style="margin-top:6px">🆕 შეკვეთებში <b>${cnt.nw}</b> ახალი ობიექტი გამოჩნდა, რომელიც ცნობარში არ არის და აგენტი არ ჰყავს — <button class="btn sm" data-a="kost" data-v="new">ნახე და შეავსე</button></div>` : ""}</div>`;
   if (K.onew) h += kObjForm(nets, ags);
-  h += `<div class="kcard"><div class="ktw"><table class="kt" data-xlfn="kObjXl"><thead><tr><th>ქსელი</th><th>კოდი</th><th data-xh="ობიექტი|მეგაკოს დასახელება">ობიექტი</th><th>აგენტი</th><th>რეგიონი</th><th>ბოლო გაყიდვა</th><th>${kPer(cut, to)}</th><th>Δ შარშან</th><th>${kPer(Math.floor(to / 100) * 100 + 1, to)}</th></tr></thead><tbody>${L.slice(0, of.n).map(x => `<tr class="kclick" ${x.bc ? `data-a="kobj" data-v="${esc(x.bc)}"` : ""}><td>${esc(x.net)}</td><td class="mono">${esc(x.code)}</td><td class="kw"><b>${esc(x.name)}</b>${x.mg && x.mg !== x.name ? `<div class="small muted">${esc(x.mg)}</div>` : ""}${!x.dir ? ` <span class="pill w-soon">ცნობარში არ არის</span>${kIsMgr() ? ` <button class="btn sm ghost" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, buyer_code: x.bc, mg_name: x.mg, agent_raw: x.ag }))}">＋ დამატება</button>` : ""}` : ""}${x.dir && !x.bc ? ` <span class="pill w-late">არ არის მიბმული</span>` : ""}</td><td>${esc(kAgent(x.ag || x.agf))}${kMine(x.ag || x.agf) ? ` <span class="kstar">★</span>` : ""}</td><td class="small">${esc(x.region)}</td><td class="small ${x.bc && (!x.last || x.last < cut) ? "kred" : ""}">${kym(x.last)}</td><td>${kmoney(x.m3)}</td><td>${kpct(x.m3, x.m3ly)}</td><td>${kmoney(x.ytd)}</td></tr>`).join("")}</tbody></table></div>
+  h += `<div class="kcard"><div class="ktw"><table class="kt" data-xlfn="kObjXl"><thead><tr><th>ქსელი</th><th>კოდი</th><th data-xh="ობიექტი|მეგაკოს დასახელება">ობიექტი</th><th>აგენტი</th><th>რეგიონი</th><th>ბოლო გაყიდვა</th><th>${kPer(cut, to)}</th><th>Δ შარშან</th><th>${kPer(Math.floor(to / 100) * 100 + 1, to)}</th></tr></thead><tbody>${L.slice(0, of.n).map(x => `<tr class="kclick" ${x.bc ? `data-a="kobj" data-v="${esc(x.bc)}"` : ""}><td>${esc(x.net)}</td><td class="mono">${esc(x.code)}</td><td class="kw"><b>${esc(x.name)}</b>${x.mg && x.mg !== x.name ? `<div class="small muted">${esc(x.mg)}</div>` : ""}${x.isNew ? `${x.addr ? `<div class="small muted">${esc(x.addr)}</div>` : ""} <span class="pill w-late">🆕 ახალი · შეკვეთა ${esc(fmtDate(x.nf).slice(0,5))}${x.nl !== x.nf ? "–" + esc(fmtDate(x.nl).slice(0,5)) : ""} (${x.nd} დღე, ${kmoney(x.ns)})</span>${kIsMgr() ? ` <button class="btn sm pri" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, mg_addr: x.addr || "" }))}">＋ შევსება</button>` : ""}` : !x.dir ? ` <span class="pill w-soon">ცნობარში არ არის</span>${kIsMgr() ? ` <button class="btn sm ghost" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, buyer_code: x.bc, mg_name: x.mg, agent_raw: x.ag }))}">＋ დამატება</button>` : ""}` : ""}${x.dir && !x.bc ? ` <span class="pill w-late">არ არის მიბმული</span>` : ""}</td><td>${esc(kAgent(x.ag || x.agf))}${kMine(x.ag || x.agf) ? ` <span class="kstar">★</span>` : ""}</td><td class="small">${esc(x.region)}</td><td class="small ${x.bc && (!x.last || x.last < cut) ? "kred" : ""}">${kym(x.last)}</td><td>${kmoney(x.m3)}</td><td>${kpct(x.m3, x.m3ly)}</td><td>${kmoney(x.ytd)}</td></tr>`).join("")}</tbody></table></div>
   ${L.length > of.n ? `<div style="text-align:center;margin:10px"><button class="btn ghost" data-a="kmore">კიდევ (${L.length - of.n})</button></div>` : ""}</div>`;
   return h;
 }
@@ -2270,7 +2273,7 @@ Object.assign(A, {
   kassave(v, el) { const f = el.closest("form"); if (f) kAsSave(f).catch(() => {}); },
   kasdel(v, el) { const f = el.closest("form"); if (f && confirm("წავშალო ეს პოზიცია ასორტიმენტიდან?")) kAsSave(f, true).catch(() => {}); },
   kasadd(v) { const i = v.indexOf("|"); K.asEd = "new"; K.asNew = { net: v.slice(0, i), mg_name: v.slice(i + 1) }; K.af.k = ""; render(); },
-  konew(v) { K.onew = K.onew ? null : (v ? JSON.parse(v) : {}); render(); if (K.onew) setTimeout(() => { const i = document.querySelector('[data-kof] input[name=net]'); if (i) i.focus(); }, 50); },
+  konew(v) { K.onew = v ? JSON.parse(v) : (K.onew ? null : {}); render(); if (K.onew) setTimeout(() => { const f = document.querySelector('[data-kof]'); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); const i = f && f.querySelector(v ? 'select[name=agent_raw]' : 'input[name=net]'); if (i) i.focus(); }, 50); },
   kosave(v, el) { const f = el.closest("form"); if (f) kObjSave(f); },
   kclr() { Object.assign(K.f, { nets: K.netLock ? K.f.nets : [], cats: [], l1: [], l2: [], agents: [], brands: [], buyers: [], team: false }); render(); },
   kretry() { K.dashKey = null; K.dashErr = ""; render(); },
