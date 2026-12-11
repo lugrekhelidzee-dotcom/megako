@@ -1786,7 +1786,7 @@ function kNet(net, name, addr) {
 }
 function kCode(name, addr, net) {
   const t = (name || "") + " " + (addr || "");
-  let m = t.match(/#\s*0*(\d+)\s*#/); if (m) return "ON" + m[1];
+  let m = t.match(/#0*(\d+)#/) || t.match(/#\s*0*(\d+)\s*#/); if (m) return "ON" + m[1]; // „#2   #132#“ → ON132 (არა ON2)
   m = t.match(/\b([MKDS])(\d{3})\b/); if (m) return m[1] + m[2];
   if (/დეილი/.test(net || "") || /DAILY/.test(t)) { m = t.match(/(\d{3})\s*DAILY/) || String(addr || "").match(/^(\d{3}) - /) || t.match(/შპს დეილი (\d{3}) /); if (m) return "D" + m[1]; }
   return "";
