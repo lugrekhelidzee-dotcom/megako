@@ -2070,7 +2070,9 @@ function kObjForm(nets, ags) {
   const B = (K.buyers.stats || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "ka"));
   const fld = ([k, l]) => { const val = esc(v[k] || "");
     if (k === "net") return `<label><span class="small muted">${l}</span><input name="net" list="kof-nets" value="${val}" placeholder="აირჩიე ან ჩაწერე"><datalist id="kof-nets">${allNets.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`;
-    if (k === "agent_raw") return `<label><span class="small muted">${l}</span><select name="agent_raw"><option value="">—</option>${agL.map(a => `<option value="${esc(a)}" ${a === v.agent_raw ? "selected" : ""}>${esc(kAgent(a) || a)}</option>`).join("")}</select></label>`;
+    if (k === "agent_raw") { const ad = v.agent_days || [];
+      return `<label class="kofm"><span class="small muted">${l}</span><select name="agent_raw" data-kofm="1"><option value="">—</option>${agL.map(a => `<option value="${esc(a)}" ${a === v.agent_raw ? "selected" : ""}>${esc(kAgent(a) || a)}</option>`).join("")}</select>
+        <span class="kofdays ${v.agent_raw ? "" : "dis"}"><span class="small muted">აგენტის ტურის დღე:</span>${["ორშ", "სამ", "ოთხ", "ხუთ", "პარ"].map((d, i) => `<label class="kofd"><input type="checkbox" name="aday" value="${i + 1}" ${ad.includes(i + 1) ? "checked" : ""} ${v.agent_raw ? "" : "disabled"}>${d}</label>`).join("")}</span></label>`; }
     if (k === "merch") { if (!K.merchs && !K.merchL) { K.merchL = 1; kcall("merchs").then(r => { K.merchs = r || []; render(); }).catch(() => { K.merchs = []; }).finally(() => { K.merchL = 0; }); }
       const M = (K.merchs || []).slice().sort((x, y) => (y.role === "merch") - (x.role === "merch") || String(x.name).localeCompare(String(y.name), "ka")), dd = v.merch_days || [];
       return `<label class="kofm"><span class="small muted">${l} <span class="muted">(თუ ჰყავს)</span></span><select name="merch" data-kofm="1"><option value="">— არ ჰყავს</option>${M.map(m => `<option value="${esc(m.name)}" ${m.name === v.merch ? "selected" : ""}>${esc(m.name)}${m.role === "merch" ? "" : " (აგენტი)"}</option>`).join("")}</select>
@@ -2083,10 +2085,17 @@ function kObjForm(nets, ags) {
 async function kObjSave(form) {
   if (K.oSaving) return; const o = {}; KOF.forEach(([k]) => { const el = form.elements[k]; if (el) o[k] = String(el.value || "").trim(); });
   o.merch_days = o.merch ? [...form.querySelectorAll("input[name=mday]:checked")].map(x => +x.value) : [];
+  const aDays = o.agent_raw ? [...form.querySelectorAll("input[name=aday]:checked")].map(x => +x.value) : [];
   if (!o.net || !o.net_obj) return toast("შეავსე ქსელი და ობიექტის დასახელება");
+  if (o.agent_raw && !aDays.length) return toast("მიუთითე აგენტის ტურის დღე (ორშ–პარ)");
   if (o.buyer_code) { const B = K.buyers.stats || []; if (!B.some(b => b.code === o.buyer_code)) { const m = B.find(b => norm(b.name) === norm(o.buyer_code)); if (m) o.buyer_code = m.code; else return toast("მეგაკოს კლიენტის კოდი ვერ ვიპოვე — აირჩიე სიიდან ან დატოვე ცარიელი"); } if (!o.mg_name) { const b = B.find(x => x.code === o.buyer_code); if (b) o.mg_name = b.name; } }
   K.oSaving = true;
-  try { await kcall("objectSet", o); toast(o.merch ? `ობიექტი დაემატა ✓ · მერჩი: ${o.merch} — შეკვეთებს აგენტიც და მერჩიც დაინახავს` : "ობიექტი დაემატა ✓"); K.onew = null; K.buyers = null; K.olist = null; }
+  try { await kcall("objectSet", o);
+    // აგენტის ტური: იგივე გზით, რითაც „გუნდში“ ტურის დღეები იცვლება (ცხრილის სინქრონი არ წაშლის)
+    let tOk = true; if (aDays.length) tOk = !!(await act("setTour", S.pin, o.net_obj, aDays));
+    const DN5 = ["", "ორშ", "სამ", "ოთხ", "ხუთ", "პარ"], tt = aDays.length ? ` · ტური: ${aDays.map(d => DN5[d]).join(", ")}` : "";
+    toast((o.merch ? `ობიექტი დაემატა ✓${tt} · მერჩი: ${o.merch} — შეკვეთებს აგენტიც და მერჩიც დაინახავს` : `ობიექტი დაემატა ✓${tt}`) + (tOk ? "" : " · ტური ვერ შეინახა — მიუთითე „გუნდში“"));
+    K.onew = null; K.buyers = null; K.olist = null; }
   catch (e) { toast(errMsg(e)); } finally { K.oSaving = false; render(); }
 }
 function kObjXl() {
