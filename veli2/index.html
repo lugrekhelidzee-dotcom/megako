@@ -3598,7 +3598,12 @@ async function plnImport(file) {
 }
 /* JDE გეგმა/ფაქტი თვეების მიხედვით — რამდენიმე თვის ერთად არჩევით */
 function jdePfmCard() {
-  const D = (PLN.jde || {})["jde/pfm"]; if (!D || !(D.rows || []).length) return "";
+  const D0 = (PLN.jde || {})["jde/pfm"]; if (!D0 || !(D0.rows || []).length) return "";
+  // თვის ფაილში რომ არ არის, ის თვეები ნინის ყოველდღიური ფაილიდან (jde/pf/YYYYMM) ემატება — ასე ნოემბერი/დეკემბერი ავტომატურად ჩანს
+  const D = { ...D0, rows: D0.rows.map(r => ({ ...r, m: { ...(r.m || {}) } })) }, have = new Set(D.rows.flatMap(r => Object.keys(r.m))), added = [];
+  const nA = x => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
+  Object.keys(PLN.jde || {}).filter(k => /^jde\/pf\/\d{6}$/.test(k)).sort().forEach(k => { const ym = k.slice(7); if (have.has(ym)) return; const pf = PLN.jde[k]; if (!pf || !pf.rows) return; added.push(+ym);
+    pf.rows.filter(r => r.ag && !r.total).forEach(r => { let t = D.rows.find(x => nA(x.ag) === nA(r.ag)); if (!t) { t = { ag: String(r.ag).trim(), sup: r.sup || "", m: {} }; D.rows.push(t); } t.m[ym] = { p: +r.plan || 0, f: +r.fact || 0 }; }); });
   const all = [...new Set(D.rows.flatMap(r => Object.keys(r.m || {}).map(Number)))].sort();
   const F = PLN.pfm = PLN.pfm || {}; if (!F.ms || !F.ms.length) F.ms = [PLN.ym && all.includes(PLN.ym) ? PLN.ym : all[all.length - 1]];
   if (F.mine == null) F.mine = D.rows.some(r => kMine(r.ag)); F.q = F.q || ""; F.sort = F.sort || "pct";
@@ -3627,7 +3632,7 @@ function jdePfmCard() {
   const tp = rows.reduce((a, x) => a + x.p, 0), tf = rows.reduce((a, x) => a + x.f, 0), showM = ms.length > 1 && ms.length <= 12;
   const cell = v => !v ? `<td class="muted">—</td>` : `<td data-x="${v.p}|${v.f}" title="გეგმა ${knumT(v.p)} ₾ · ფაქტი ${knumT(v.f)} ₾" class="${v.p && v.f < v.p * 0.8 ? "kred" : ""}">${v.p ? pct(v.f, v.p) + "%" : kmoney(v.f)}</td>`;
   const lab = ms.length === 1 ? kYm(ms[0]) : `${kYm(ms[0])} — ${kYm(ms[ms.length - 1])} (${ms.length} თვე)`;
-  return `<div class="kcard"><div class="kh"><b>JDE გეგმა / ფაქტი · ${esc(lab)}</b><span class="small muted">ფაილი: ${esc(D.file || "")} · ${esc(D.at || "")}</span></div>
+  return `<div class="kcard"><div class="kh"><b>JDE გეგმა / ფაქტი · ${esc(lab)}</b><span class="small muted">ფაილი: ${esc(D.file || "")} · ${esc(D.at || "")}${added.length ? ` · ${added.map(m => esc(kYm(m))).join(", ")} — ნინის ყოველდღიური ფაილიდან${added.includes(jdeYm()) ? " (მიმდინარე თვე — ჯერ არასრული)" : ""}` : ""}</span></div>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
     ${msel("pfmm", all.slice().reverse().map(m => ({ v: m, l: kYm(m) })), ms, v => { F.ms = v.map(Number); }, { label: "აირჩიე თვე", unit: "თვე", quick: mselQ("pfmm", quick) })}
     ${(() => { const L = quick.slice(0, 2).concat(quick.filter(q => /^Q|მთელი/.test(q[0])).slice(-5)), on = L.find(q => q[1].length === ms.length && q[1].every(m => ms.includes(m))); return L.map(q => `<button class="chip ${q === on ? "on" : ""}" data-a="pfmq" data-v="${q[1].join(",")}">${esc(q[0])}</button>`).join(""); })()}
