@@ -1476,7 +1476,7 @@ async function readSheet(file,spec){
 const ORDER_SPEC={product:[["ნომენკლატურა","საქონელი","პროდუქტ"],["ჯამ"]],qty:[["რაოდენობა"],[]],agent:[["აგენტი"],[]],object:[["ობიექტი","საწყობი","მაღაზია"],[]],
   date:[["თარიღი"],[]],network:[["ქსელი"],[]],source:[["წყარო"],[]],address:[["მისამართი"],[]],barcode:[["შტრიხ"],[]],price:[["ფასი"],["გასაყიდ","სააქციო","რეგულარ"]],sum:[["ჯამი","ღირებულება"],[]]};
 const PROMO_SPEC={product:[["ნომენკლატურა","დასახელება","პროდუქტ","საქონელი"],[]],network:[["ქსელი"],[]],barcode:[["შტრიხ"],[]],regular:[["რეგულარ","ძველი ფასი","სტანდარტ","თაროს ფასი"],[]],
-  price:[["სააქციო ფასი","აქციის ფასი","აქციით","გასაყიდი ფასი","ახალი ფასი","ფასი"],["რეგულარ","ძველი","სტანდარტ","შესასყიდ","თაროს"]],pct:[["%","ფასდაკლება"],[]],
+  price:[["სააქციო ფასი","აქციის ფასი","აქციით","სააქციო გასაყიდ","გასაყიდი ფასი","გასაყიდი","ახალი ფასი","ფასი"],["რეგულარ","ძველი","სტანდარტ","შესასყიდ","თაროს"]],buy:[["შესასყიდ"],[]],kind:[["აქციის ტიპი","ტიპი"],[]],pct:[["%","ფასდაკლება"],[]],
   from:[["დაწყ","საწყისი","დან"],[]],to:[["დასრულ","ბოლო თარიღი","მდე"],[]],note:[["შენიშვნა","კომენტარი"],[]]};
 async function onXls(file,kind){
   if(kind==="order"){S.imp={loading:true,file:file.name};render();
@@ -1495,7 +1495,7 @@ async function onXls(file,kind){
     const rows=[];b.data.forEach(r=>{const product=String(g(r,"product")||"").trim();if(!product)return;
       const pct=g(r,"pct");rows.push({network:String(g(r,"network")||"").trim(),product,barcode:String(g(r,"barcode")||"").trim(),regular:g(r,"regular")===""?"":num(g(r,"regular")),
         price:g(r,"price")===""?"":num(g(r,"price")),pct:pct===""?"":(typeof pct==="number"&&pct<1?Math.round(pct*100):String(pct).replace("%","").trim()),
-        from:c.from>=0?cellDate(g(r,"from")):"",to:c.to>=0?cellDate(g(r,"to")):"",note:String(g(r,"note")||"").trim()})});
+        from:c.from>=0?cellDate(g(r,"from")):"",to:c.to>=0?cellDate(g(r,"to")):"",note:[String(g(r,"kind")||"").trim(),g(r,"buy")!==""&&num(g(r,"buy"))?"შეს. ფასი "+num(g(r,"buy")):"",String(g(r,"note")||"").trim()].filter(Boolean).join(" · ")})});
     if(!rows.length)throw new Error("ფაილში აქციები ვერ ვიპოვე.");
     const missing=[];if(c.network<0)missing.push("ქსელი");if(c.from<0)missing.push("დაწყება");if(c.to<0)missing.push("დასრულება");if(c.price<0)missing.push("სააქციო ფასი");
     S.pimp={file:file.name,rows,missing,network:"",from:D.today,to:addDays(D.today,30)}}
