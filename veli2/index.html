@@ -799,6 +799,8 @@ function tourWeek(ds){const[y,m,d]=String(ds||D.today||"").split("-").map(Number
 function dOn(days,i,w){return days.includes(i)||(w?days.includes(w*10+i):days.includes(10+i)||days.includes(20+i))}
 const dLbl=x=>x>20?DN[x-20]+" II":x>10?DN[x-10]+" I":DN[x];
 const WKL=w=>w===2?"II":"I";
+function byMerch(o,who){return !!(o.merch&&agentOf(o.merch)&&agentOf(o.merch)!==who&&agentOf(o.agent)===who&&!tdays(o,who).length)}
+function noTour(o,who){return !tdays(o,who).length&&!byMerch(o,who)}
 function has2(objs,who){return objs.some(o=>tdays(o,who).some(x=>x>10))}
 function myObjects(name){return D.objects.filter(o=>agentOf(o.agent)===name||(o.merch&&agentOf(o.merch)===name))}
 const roleOf=name=>{const a=D.agents.find(x=>x.name===name);return a&&a.role==='merch'?'merch':'agent'};
@@ -957,11 +959,11 @@ function toursView(){
   const T=D.tours||{},all=myObjects(S.who),d=S.tday;
   const anyDays=all.some(o=>tdays(o,S.who).length),bi=has2(all,S.who),cw=tourWeek();if(!S.twk)S.twk=cw;const wk=bi?S.twk:0;
   let h=bi?`<div class="row" style="gap:6px;margin-bottom:6px">${[1,2].map(w=>`<button class="chip ${wk===w?"on":""}" data-a="twk" data-v="${w}">${WKL(w)} კვირა${w===cw?" · ეს კვირა":""}</button>`).join("")}<span class="small muted">ტური ორკვირიანია</span></div>`:"";
-  h+=`<div class="dtabs">${[1,2,3,4,5,0].map(i=>`<button class="${d===i?"on":""}" data-a="tday" data-v="${i}">${DN[i]}<small>${i?all.filter(o=>dOn(tdays(o,S.who),i,wk)).length:all.length}</small></button>`).join("")}${all.some(o=>!tdays(o,S.who).length)?`<button class="${d===9?"on":""}" data-a="tday" data-v="9">ტურის გარეშე<small>${all.filter(o=>!tdays(o,S.who).length).length}</small></button>`:""}</div>`;
+  h+=`<div class="dtabs">${[1,2,3,4,5,0].map(i=>`<button class="${d===i?"on":""}" data-a="tday" data-v="${i}">${DN[i]}<small>${i?all.filter(o=>dOn(tdays(o,S.who),i,wk)).length:all.length}</small></button>`).join("")}${all.some(o=>byMerch(o,S.who))?`<button class="${d===8?"on":""}" data-a="tday" data-v="8">მერჩი<small>${all.filter(o=>byMerch(o,S.who)).length}</small></button>`:""}${all.some(o=>noTour(o,S.who))?`<button class="${d===9?"on":""}" data-a="tday" data-v="9">ტურის გარეშე<small>${all.filter(o=>noTour(o,S.who)).length}</small></button>`:""}</div>`;
   if(!anyDays)h+=`<div class="small muted">ტურის დღეები ჯერ არ არის მიწერილი — მენეჯერი ცხრილის „ტურები“ ფურცელში მონიშნავს.</div>`;
   if(!d)h+=`<input type="search" id="tq2" data-in="tq2" value="${esc(S.tq2||"")}" placeholder="მოძებნე ობიექტი…" autocomplete="off">`;
   const q=d?"":norm(S.tq2||"");
-  let list=all.filter(o=>!d||(d===9?!tdays(o,S.who).length:dOn(tdays(o,S.who),d,wk)));
+  let list=all.filter(o=>!d||(d===9?noTour(o,S.who):d===8?byMerch(o,S.who):dOn(tdays(o,S.who),d,wk)));
   if(q)list=list.filter(o=>norm(o.name+" "+o.address+" "+o.network).includes(q));
   const tasks=myTasks().filter(active);
   const card=o=>{const ts=tasks.filter(t=>t.store===o.name),days=tdays(o,S.who);
@@ -1244,12 +1246,30 @@ function detail(t){const id=esc(t.id),mk="mn-"+t.id;
       <div class="row"><button class="btn okb" data-a="ok" data-v="${id}">✓ დადასტურება</button><button class="btn" data-a="ret" data-v="${id}">↩ დაბრუნება</button></div>`:""}
     ${S.del===t.id?`<div class="confirm">წავშალო ეს დავალება? <button class="btn danger" data-a="delyes" data-v="${id}">წაშლა</button><button class="btn ghost" data-a="delno">არა</button></div>`:`<div><button class="btn ghost danger" data-a="del" data-v="${id}">დავალების წაშლა</button></div>`}</div></div>`}
 function teamView(){if(!D.agents.length)return `<div class="empty"><b>აგენტები ჯერ არ არის</b>ჩაწერე სახელი, გვარი და ტელეფონი ცხრილის „აგენტები“ ფურცელში და დააჭირე „განახლებას“.</div>`;
-  return `<div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn" data-a="tourprint" data-v="">🖨 ყველა აგენტის ტურის დაბეჭდვა</button><span class="small muted">თითო აგენტი — ცალკე გვერდზე. ერთი აგენტისთვის გახსენი მისი ობიექტები და დააჭირე „🖨 დაბეჭდვა“.</span></div><div class="tbl"><table><thead><tr><th>თანამშრომელი</th><th>ობიექტები</th><th>შესასრულებელი</th><th>ვადაგადაც.</th><th>შესამოწმებელი</th><th>დადასტურებული</th><th>ბოლო ფოტო</th><th>კონტაქტი</th></tr></thead><tbody>${D.agents.map(a=>{const ts=D.tasks.filter(t=>t.agent===a.name);const lr=D.reports.find(r=>r.agent===a.name);
+  return `<div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn" data-a="tourprint" data-v="">🖨 ყველა აგენტის ტურის დაბეჭდვა</button><button class="btn" data-a="tourxl" data-v="">⬇ ყველა ტური Excel-ად</button><span class="small muted">თითო აგენტი — ცალკე გვერდზე. ერთი აგენტისთვის გახსენი მისი ობიექტები და დააჭირე „🖨 დაბეჭდვა“.</span></div><div class="tbl"><table><thead><tr><th>თანამშრომელი</th><th>ობიექტები</th><th>შესასრულებელი</th><th>ვადაგადაც.</th><th>შესამოწმებელი</th><th>დადასტურებული</th><th>ბოლო ფოტო</th><th>კონტაქტი</th></tr></thead><tbody>${D.agents.map(a=>{const ts=D.tasks.filter(t=>t.agent===a.name);const lr=D.reports.find(r=>r.agent===a.name);
     return `<tr><td><b>${esc(a.name)}</b><br><span class="small muted">${roleLabel(a.role)}${a.zone?" · "+esc(a.zone):""}</span><br><span class="small ${a.hasPin?"muted":""}" style="${a.hasPin?"":"color:var(--warn)"}">${a.hasPin?"PIN დაყენებულია":"PIN ჯერ არ აქვს"}</span>${a.hasPin?(S.del==="pin"+a.name?` <button class="btn danger" data-a="rpinyes" data-v="${esc(a.name)}" style="min-height:30px;padding:2px 8px">განულება?</button>`:` <button class="btn ghost" data-a="rpin" data-v="${esc(a.name)}" style="min-height:30px;padding:2px 8px">განულება</button>`):""}</td><td><button class="chip ${S.teamOpen===a.name?"on":""}" data-a="tobj" data-v="${esc(a.name)}">${myObjects(a.name).length} ობიექტი ${S.teamOpen===a.name?"▴":"▾"}</button></td><td class="mono">${ts.filter(active).length}</td><td class="mono" style="color:${ts.filter(isLate).length?"var(--bad)":"inherit"}">${ts.filter(isLate).length}</td><td class="mono">${ts.filter(t=>t.status==="შესრულებული").length}</td><td class="mono">${ts.filter(t=>t.status==="დადასტურებული").length}</td><td class="small muted">${lr?esc(lr.time):"—"}</td><td>${contact(a.name)}</td></tr>`+(S.teamOpen===a.name?`<tr class="detail"><td colspan="8">${teamObjs(a.name)}</td></tr>`:"")}).join("")}</tbody></table></div><p class="small muted">აგენტის დასამატებლად ან ტელეფონის შესაცვლელად ჩაწერე ცხრილის „აგენტები“ ფურცელში და დააჭირე „განახლებას“. როლს (აგენტი / მერჩენდაიზერი) „აგენტები“ ფურცლის სვეტ „როლი“-ში უთითებ, ობიექტის აგენტს და მერჩენდაიზერს — „ობიექტები“ ფურცელში. თანამშრომელი PIN-ს პირველ შესვლაზე თვითონ იყენებს; თუ დაავიწყდა, დააჭირე „განულებას“ და შემდეგ შესვლაზე ახალს მოიფიქრებს.</p>`}
 function tourKey(o,who){return o.merch&&agentOf(o.merch)===who&&agentOf(o.agent)!==who?"მ|"+o.name:o.name}
 function tourEd(o,who,bi){const k=(S._tk=S._tk||[]).push(tourKey(o,who))-1,d=tdays(o,who);
   if(!bi)return `<span class="tdgs">${[1,2,3,4,5].map(i=>`<button class="tdg ${dOn(d,i)?"on":""}" data-a="tourtog" data-v="${i}|${k}" title="ყოველ კვირა">${DN[i]}${d.includes(10+i)?" I":d.includes(20+i)?" II":""}</button>`).join("")}</span>`;
   return [1,2].map(w=>`<span class="tdgs" style="display:flex;margin:1px 0"><span class="small muted" style="width:18px">${WKL(w)}</span>${[1,2,3,4,5].map(i=>`<button class="tdg ${dOn(d,i,w)?"on":""}" data-a="tourtog" data-v="${w*10+i}|${k}" title="${WKL(w)} კვირა">${DN[i]}</button>`).join("")}</span>`).join("")}
+// აგენტის სრული ტური Excel-ად (თითო აგენტი — ცალკე ფურცელი)
+async function tourXlsx(names){
+  if(!names.length){toast("ობიექტი არ არის");return}
+  try{await loadXLSX()}catch(e){toast(errMsg(e));return}
+  const DL=["","ორშაბათი","სამშაბათი","ოთხშაბათი","ხუთშაბათი","პარასკევი"],cw=tourWeek();
+  const srt=(x,y)=>String(x.network).localeCompare(String(y.network),"ka")||String(x.name).localeCompare(String(y.name),"ka");
+  const H=["კვირა","დღე","#","ქსელი","ობიექტი","მისამართი","მერჩენდაიზერი","ტურის დღეები"];
+  const wb=XLSX.utils.book_new(),used={};
+  names.forEach(name=>{const all=myObjects(name),bi=has2(all,name),rows=[];
+    const add=(wl,dl,l)=>l.sort(srt).forEach((o,j)=>rows.push([wl,dl,j+1,o.network||"",o.name,o.address&&o.address!==o.name?o.address:"",o.merch||"",tdays(o,name).map(dLbl).join(", ")]));
+    (bi?[1,2]:[0]).forEach(w=>[1,2,3,4,5].forEach(i=>add(w?WKL(w)+" კვირა"+(w===cw?" (ეს კვირა)":""):"ყოველ კვირა",DL[i],all.filter(o=>dOn(tdays(o,name),i,w)))));
+    all.filter(o=>byMerch(o,name)).sort(srt).forEach((o,j)=>{const md=(D.tours||{})["მ|"+o.name]||[];rows.push(["მერჩენდაიზერი",md.map(dLbl).join(", "),j+1,o.network||"",o.name,o.address&&o.address!==o.name?o.address:"",o.merch||"",""])});
+    add("ტურის გარეშე","",all.filter(o=>noTour(o,name)));
+    const ws=XLSX.utils.aoa_to_sheet([H].concat(rows));ws["!cols"]=[{wch:20},{wch:12},{wch:5},{wch:14},{wch:55},{wch:50},{wch:20},{wch:18}];ws["!autofilter"]={ref:"A1:H"+(rows.length+1)};
+    let sn=name.replace(/[\\\/?*\[\]:]/g," ").slice(0,28).trim()||"აგენტი";while(used[sn])sn=sn.slice(0,26)+"_"+Object.keys(used).length;used[sn]=1;
+    XLSX.utils.book_append_sheet(wb,ws,sn)});
+  XLSX.writeFile(wb,(names.length===1?"ტური "+names[0]:"აგენტების ტურები")+" "+D.today+".xlsx");
+}
 // აგენტების ტურების დასაბეჭდი ფურცელი (A4, თითო აგენტი ცალკე გვერდზე)
 function printTours(names){
   if(!names.length){toast("დასაბეჭდი ობიექტი არ არის");return}
@@ -1261,8 +1281,8 @@ function printTours(names){
   const page=name=>{const all=myObjects(name);const a=D.agents.find(x=>x.name===name)||{};
     const bi=has2(all,name),cw=tourWeek();
     const days=(bi?[1,2]:[0]).map(w=>[1,2,3,4,5].map(i=>{const l=all.filter(o=>dOn(tdays(o,name),i,w)).sort(srt);return l.length?`<h3>${DL[i]}${w?` — ${WKL(w)} კვირა${w===cw?" (ეს კვირა)":""}`:""} <span>(${l.length})</span></h3>${tb(l)}`:""}).join("")).join("");
-    const none=all.filter(o=>!tdays(o,name).length).sort(srt);
-    return `<section><div class="hd"><div><h2>${esc(name)}</h2><div class="sub">${esc(roleLabel(a.role))}${a.zone?" · "+esc(a.zone):""}${a.phone?" · "+esc(a.phone):""}</div></div><div class="sub">ტური · ${esc(today)} · ${all.length} ობიექტი</div></div>${days}${none.length?`<h3>ტურის დღე არ აქვს <span>(${none.length})</span></h3>${tb(none)}`:""}</section>`};
+    const none=all.filter(o=>noTour(o,name)).sort(srt),mer=all.filter(o=>byMerch(o,name)).sort(srt);
+    return `<section><div class="hd"><div><h2>${esc(name)}</h2><div class="sub">${esc(roleLabel(a.role))}${a.zone?" · "+esc(a.zone):""}${a.phone?" · "+esc(a.phone):""}</div></div><div class="sub">ტური · ${esc(today)} · ${all.length} ობიექტი</div></div>${days}${mer.length?`<h3>მერჩენდაიზერის ობიექტები <span>(${mer.length})</span></h3>${tb(mer)}`:""}${none.length?`<h3>ტურის დღე არ აქვს <span>(${none.length})</span></h3>${tb(none)}`:""}</section>`};
   const html=`<!DOCTYPE html><html lang="ka"><head><meta charset="utf-8"><title>ტურები ${esc(today)}</title><style>
 @page{size:A4;margin:12mm}body{font-family:"Noto Sans Georgian","Sylfaen",Arial,sans-serif;color:#111;font-size:11pt;margin:0}
 section{page-break-after:always;break-after:page}section:last-child{page-break-after:auto;break-after:auto}
@@ -1278,12 +1298,12 @@ tr{break-inside:avoid;page-break-inside:avoid}.n{width:22px;text-align:right;col
 function teamObjs(name){S._tk=[];const q=cbQuery(S.tq||"");const all=myObjects(name);const T=D.tours||{},td=S.mtday||0;
   const bi=has2(all,name)||!!(S.tw2||{})[name],wk=bi?(S.mtwk||0):0,cw=tourWeek();
   const withD=all.filter(o=>tdays(o,name).length).length;
-  const l=all.filter(o=>cbMatch({l:o.name,sub:o.network+" "+o.address},q)>0&&(!td||(td===9?!tdays(o,name).length:dOn(tdays(o,name),td,wk))));
+  const l=all.filter(o=>cbMatch({l:o.name,sub:o.network+" "+o.address},q)>0&&(!td||(td===9?noTour(o,name):td===8?byMerch(o,name):dOn(tdays(o,name),td,wk))));
   const wrow=`<div class="row" style="gap:6px;margin-bottom:6px">${bi?[0,1,2].map(w=>`<button class="chip ${wk===w?"on":""}" data-a="mtwk" data-v="${w}">${w?WKL(w)+" კვირა"+(w===cw?" · ეს კვირა":""):"ორივე კვირა"}</button>`).join(""):""}${has2(all,name)?"":`<button class="chip ${bi?"on":""}" data-a="tw2" data-v="${esc(name)}">ორკვირიანი ტური ${bi?"✓":""}</button>`}</div>`;
-  const dtabs=wrow+`<div class="dtabs">${[0,1,2,3,4,5].map(i=>`<button class="${td===i?"on":""}" data-a="mtday" data-v="${i}">${DN[i]}<small>${i?all.filter(o=>dOn(tdays(o,name),i,wk)).length:all.length}</small></button>`).join("")}<button class="${td===9?"on":""}" data-a="mtday" data-v="9">ტურის გარეშე<small>${all.length-withD}</small></button></div>
+  const dtabs=wrow+`<div class="dtabs">${[0,1,2,3,4,5].map(i=>`<button class="${td===i?"on":""}" data-a="mtday" data-v="${i}">${DN[i]}<small>${i?all.filter(o=>dOn(tdays(o,name),i,wk)).length:all.length}</small></button>`).join("")}${all.some(o=>byMerch(o,name))?`<button class="${td===8?"on":""}" data-a="mtday" data-v="8">მერჩენდაიზერი<small>${all.filter(o=>byMerch(o,name)).length}</small></button>`:""}<button class="${td===9?"on":""}" data-a="mtday" data-v="9">ტურის გარეშე<small>${all.filter(o=>noTour(o,name)).length}</small></button></div>
   <div class="small muted">ტურის დღეები მიწერილი აქვს ${withD} / ${all.length} ობიექტს. დღის დასამატებლად ან მოსახსნელად დააჭირე დღეს ობიექტის გასწვრივ — ცვლილება აგენტს მაშინვე უჩანს.</div>`;
   const by={};l.forEach(o=>{(by[o.network||"—"]=by[o.network||"—"]||[]).push(o)});
-  return `<div class="box">${dtabs}<div class="row"><input type="text" id="tq" data-in="tq" value="${esc(S.tq||"")}" placeholder="მოძებნე ობიექტი — ნომერი ან სახელი" style="max-width:380px" autocomplete="off"><span class="small muted">${l.length} / ${all.length}</span><button class="btn" style="margin-left:auto" data-a="tourprint" data-v="${esc(name)}">🖨 დაბეჭდვა</button></div>
+  return `<div class="box">${dtabs}<div class="row"><input type="text" id="tq" data-in="tq" value="${esc(S.tq||"")}" placeholder="მოძებნე ობიექტი — ნომერი ან სახელი" style="max-width:380px" autocomplete="off"><span class="small muted">${l.length} / ${all.length}</span><button class="btn" style="margin-left:auto" data-a="tourxl" data-v="${esc(name)}">⬇ Excel</button><button class="btn" data-a="tourprint" data-v="${esc(name)}">🖨 დაბეჭდვა</button></div>
   ${Object.keys(by).sort().map(n=>`<div class="kind" style="margin-top:6px">${esc(n)} (${by[n].length})</div><div class="tbl"><table><tbody>${by[n].map(o=>`<tr><td>${esc(o.name)}</td><td class="small muted">${esc(o.address)}</td><td class="nowrap">${tourEd(o,name,bi)}</td></tr>`).join("")}</tbody></table></div>`).join("")||`<div class="muted">${td===9?"ტურის გარეშე ობიექტი არ არის":td?DN[td]+"-ზე ობიექტი არ არის":"ვერ მოიძებნა"}</div>`}
   <div class="small muted">ობიექტის აგენტის შესაცვლელად შეცვალე სვეტი „აგენტი“ ცხრილის „ობიექტები“ ფურცელში.</div></div>`}
 function objNetMap(){if(S._onm&&S._onm.d===D.objects)return S._onm.m;const m={};D.objects.forEach(o=>{m[norm(o.name)]=o.network||""});S._onm={d:D.objects,m};return m}
@@ -1633,6 +1653,7 @@ const A={
   abtog(){S.abOpen=!(S.abOpen!=null?S.abOpen:ls.get("mg.abOpen")==="1");ls.set("mg.abOpen",S.abOpen?"1":"0");render()},
   asv(v){S.asv=v;render()},sfmore(){S.sf.n+=20;render()},sfclr(){S.sf={net:"",q:"",from:"",to:"",n:20};render()},
   tobj(v){S.teamOpen=S.teamOpen===v?null:v;S.tq="";S.mtday=0;render()},
+  tourxl(v){tourXlsx(v?[v]:D.agents.map(a=>a.name).filter(n=>myObjects(n).length))},
   tourprint(v){printTours(v?[v]:D.agents.map(a=>a.name).filter(n=>myObjects(n).length))},
   async tourtog(v){const [i,k]=String(v).split("|"),key=(S._tk||[])[+k];if(!key)return;const T=D.tours=D.tours||{},old=(T[key]||[]).slice(),c=+i;
     let nw;
