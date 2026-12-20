@@ -787,7 +787,7 @@ function contact(name,text){const a=D.agents.find(x=>x.name===name);const p=a&&n
   const q=text?"?text="+encodeURIComponent(text):"";
   return `<div class="row"><a class="btn wa" href="${HTTPS}wa.me${SL}${p}${q}">WhatsApp</a><a class="btn vb" href="viber:${SL}${SL}chat?number=%2B${p}${text?"&draft="+encodeURIComponent(text):""}">Viber</a><span class="mono muted">+${p}</span></div>`}
 const msg=t=>["დავალება: "+t.title,t.store?"ობიექტი: "+t.store:"",t.due?"ვადა: "+fmtDate(t.due):"",t.details||"",t.status==="დაბრუნებული"&&t.managerNote?"გასასწორებელი: "+t.managerNote:""].filter(Boolean).join("\n");
-const thumbs=(ids,rm,key)=>ids.map((id,i)=>`<span class="thumb"><img src="${th(id)}" alt="ფოტო" loading="lazy" data-a="zoom" data-id="${esc(id)}">${rm?`<button class="x" data-a="${rm}" data-k="${esc(key||"")}" data-i="${i}" aria-label="მოშორება">×</button>`:""}</span>`).join("");
+const thumbs=(ids,rm,key)=>ids.map((id,i)=>`<span class="thumb"><img src="${th(id)}" alt="ფოტო" loading="lazy" data-a="zoom" data-id="${esc(id)}" onerror="this.onerror=null;this.removeAttribute('data-a');this.replaceWith(Object.assign(document.createElement('span'),{className:'small muted',textContent:'🗑 ფოტო წაშლილია (30 დღეზე ძველი)'}))">${rm?`<button class="x" data-a="${rm}" data-k="${esc(key||"")}" data-i="${i}" aria-label="მოშორება">×</button>`:""}</span>`).join("");
 const addBtn=(kind,key,label)=>`<label class="addph">${S.busy[key]?`იტვირთება<br>${S.busy[key]}…`:`<b>+</b>${label||"ფოტო"}`}<input type="file" accept="${IMG}" multiple data-up="${kind}" data-k="${esc(key)}"></label>`;
 const opt=(v,l,sel)=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(l)}</option>`;
 
@@ -838,8 +838,8 @@ function cbClose(apply){const key=S.cbOpen;if(!key)return;S.cbOpen=null;const o=
   const inp=document.getElementById("cb-"+key);if(inp&&o)inp.value=o.label?o.label(o.get()):o.get()}
 function cbPick(key,v){const o=CB[key];S.cbOpen=null;S.cbq[key]=null;if(o)o.set(v);const ae=document.activeElement;if(ae&&ae.blur)ae.blur();render()}
 
-async function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=1280;let w=img.width,h=img.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/jpeg",.72))};img.onerror=()=>res(r.result);img.src=r.result};r.readAsDataURL(file)})}
+async function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=1080;let w=img.width,h=img.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/jpeg",.62))};img.onerror=()=>res(r.result);img.src=r.result};r.readAsDataURL(file)})}
 const isNet=e=>!navigator.onLine||/network|connection|failed to fetch|timed? ?out|http 0|ქსელ/i.test(errMsg(e));
 function keepLocal(data){const id="local:"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{localStorage.setItem("mg.img."+id,data);return id}catch(e){toast("ტელეფონში ადგილი აღარ არის ფოტოსთვის — დაელოდე ინტერნეტს");return null}}
 async function uploadMany(files,key){const out=new Array(files.length);let next=0,offline=false;S.busy[key]=(S.busy[key]||0)+files.length;render();
