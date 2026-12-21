@@ -2147,32 +2147,76 @@ function kObjects() {
     <select data-kch="osort"><option value="m3" ${sk === "m3" ? "selected" : ""}>დალაგება: 3 თვის გაყიდვა</option><option value="ytd" ${sk === "ytd" ? "selected" : ""}>წლის გაყიდვა</option><option value="d" ${sk === "d" ? "selected" : ""}>ყველაზე დიდი ვარდნა</option><option value="name" ${sk === "name" ? "selected" : ""}>დასახელება</option></select>${kIsMgr() ? `<button class="btn sm ${K.onew ? "" : "pri"}" data-a="konew">${K.onew ? "✕ ფორმის დახურვა" : "＋ ახალი ობიექტი"}</button>` : ""}</div>
     <div class="chips">${stb("", "ყველა", L.length && !of.st ? L.length : null)}${cnt.nw || of.st === "new" ? stb("new", "🆕 ახალი (შეკვეთებიდან)", cnt.nw) : ""}${stb("nos", "3 თვე გაყიდვა არ აქვს", cnt.nos)}${stb("down", "ვარდნა >20%", cnt.down)}${stb("nodir", "ცნობარში არ არის", cnt.nodir)}${stb("nolink", "მეგაკოს ობიექტი არ არის მიბმული", cnt.nolink)}</div>${cnt.nw && of.st !== "new" ? `<div class="small" style="margin-top:6px">🆕 შეკვეთებში <b>${cnt.nw}</b> ახალი ობიექტი გამოჩნდა, რომელიც ცნობარში არ არის და აგენტი არ ჰყავს — <button class="btn sm" data-a="kost" data-v="new">ნახე და შეავსე</button></div>` : ""}</div>`;
   if (K.onew) h += kObjForm(nets, ags);
-  h += `<div class="kcard"><div class="ktw"><table class="kt" data-xlfn="kObjXl"><thead><tr><th>ქსელი</th><th>კოდი</th><th data-xh="ობიექტი|მეგაკოს დასახელება">ობიექტი</th><th>აგენტი</th><th>რეგიონი</th><th>ბოლო გაყიდვა</th><th>${kPer(cut, to)}</th><th>Δ შარშან</th><th>${kPer(Math.floor(to / 100) * 100 + 1, to)}</th></tr></thead><tbody>${L.slice(0, of.n).map(x => `<tr class="kclick" ${x.bc ? `data-a="kobj" data-v="${esc(x.bc)}"` : ""}><td>${esc(x.net)}</td><td class="mono">${esc(x.code)}</td><td class="kw"><b>${esc(x.name)}</b>${x.mg && x.mg !== x.name ? `<div class="small muted">${esc(x.mg)}</div>` : ""}${x.isNew ? `${x.addr ? `<div class="small muted">${esc(x.addr)}</div>` : ""} <span class="pill w-late">🆕 ახალი · შეკვეთა ${esc(fmtDate(x.nf).slice(0,5))}${x.nl !== x.nf ? "–" + esc(fmtDate(x.nl).slice(0,5)) : ""} (${x.nd} დღე, ${kmoney(x.ns)})</span>${kIsMgr() ? ` <button class="btn sm pri" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, mg_addr: x.addr || "" }))}">＋ შევსება</button>` : ""}` : !x.dir ? ` <span class="pill w-soon">ცნობარში არ არის</span>${kIsMgr() ? ` <button class="btn sm ghost" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, buyer_code: x.bc, mg_name: x.mg, agent_raw: x.ag }))}">＋ დამატება</button>` : ""}` : ""}${x.dir && !x.bc ? ` <span class="pill w-late">არ არის მიბმული</span>` : ""}</td><td>${esc(kAgent(x.ag || x.agf))}${kMine(x.ag || x.agf) ? ` <span class="kstar">★</span>` : ""}</td><td class="small">${esc(x.region)}</td><td class="small ${x.bc && (!x.last || x.last < cut) ? "kred" : ""}">${kym(x.last)}</td><td>${kmoney(x.m3)}</td><td>${kpct(x.m3, x.m3ly)}</td><td>${kmoney(x.ytd)}</td></tr>`).join("")}</tbody></table></div>
+  h += `<div class="kcard"><div class="ktw"><table class="kt" data-xlfn="kObjXl"><thead><tr><th>ქსელი</th><th>კოდი</th><th data-xh="ობიექტი|მეგაკოს დასახელება">ობიექტი</th><th>აგენტი</th><th>რეგიონი</th><th>ბოლო გაყიდვა</th><th>${kPer(cut, to)}</th><th>Δ შარშან</th><th>${kPer(Math.floor(to / 100) * 100 + 1, to)}</th></tr></thead><tbody>${L.slice(0, of.n).map(x => `<tr class="kclick" ${x.bc ? `data-a="kobj" data-v="${esc(x.bc)}"` : ""}><td>${esc(x.net)}</td><td class="mono">${esc(x.code)}</td><td class="kw"><b>${esc(x.name)}</b>${x.mg && x.mg !== x.name ? `<div class="small muted">${esc(x.mg)}</div>` : ""}${x.isNew ? `${x.addr ? `<div class="small muted">${esc(x.addr)}</div>` : ""} <span class="pill w-late">🆕 ახალი · შეკვეთა ${esc(fmtDate(x.nf).slice(0,5))}${x.nl !== x.nf ? "–" + esc(fmtDate(x.nl).slice(0,5)) : ""} (${x.nd} დღე, ${kmoney(x.ns)})</span>${kIsMgr() ? ` <button class="btn sm pri" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, mg_addr: x.addr || "" }))}">＋ შევსება</button>` : ""}` : !x.dir ? ` <span class="pill w-soon">ცნობარში არ არის</span>${kIsMgr() ? ` <button class="btn sm ghost" data-a="konew" data-v="${esc(JSON.stringify({ net: x.net, net_obj: x.name, code: x.code, buyer_code: x.bc, mg_name: x.mg, agent_raw: x.ag }))}">＋ დამატება</button>` : ""}` : ""}${x.dir && !x.bc ? ` <span class="pill w-late">არ არის მიბმული</span>` : ""}${x.id && kIsMgr() ? ` <button class="btn sm ghost" data-a="koedit" data-v="${x.id}" title="რედაქტირება">✏️</button>` : ""}</td><td>${esc(kAgent(x.ag || x.agf))}${kMine(x.ag || x.agf) ? ` <span class="kstar">★</span>` : ""}</td><td class="small">${esc(x.region)}</td><td class="small ${x.bc && (!x.last || x.last < cut) ? "kred" : ""}">${kym(x.last)}</td><td>${kmoney(x.m3)}</td><td>${kpct(x.m3, x.m3ly)}</td><td>${kmoney(x.ytd)}</td></tr>`).join("")}</tbody></table></div>
   ${L.length > of.n ? `<div style="text-align:center;margin:10px"><button class="btn ghost" data-a="kmore">კიდევ (${L.length - of.n})</button></div>` : ""}</div>`;
   return h;
 }
 
 // ახალი ობიექტის დამატება ცნობარში (ყველა საჭირო ველით)
 const KOF = [["net", "ქსელი *"], ["net_obj", "ობიექტის დასახელება (ქსელში) *"], ["code", "ქსელის კოდი"], ["mg_addr", "მისამართი"], ["region", "რეგიონი / ქალაქი"], ["cluster", "კლასტერი"], ["shop", "ფორმატი / ტიპი"], ["agent_raw", "აგენტი"], ["merch", "მერჩენდაიზერი"], ["buyer_code", "მეგაკოს კლიენტის კოდი"], ["mg_name", "მეგაკოს დასახელება"]];
+// ცნობარის ობიექტი → ველის აპის ობიექტ(ებ)ი (კოდით: #052#, M264, 1610057700)
+function kTargets(net, code, names) {
+  const c = String(code || ""), out = [], nm = (names || []).filter(Boolean);
+  (D.objects || []).forEach(o => { const n = String(o.name || "");
+    let ok = nm.includes(n);
+    if (!ok && /^ON\d+$/.test(c)) ok = o.network === net && new RegExp("#\\s*0*" + (+c.slice(2)) + "\\s*#").test(n);
+    if (!ok && /^[MKSD]\d{3}$/.test(c)) ok = o.network === net && new RegExp("(^|\\s)" + c + "(\\D|$)").test(n);
+    if (!ok && /^16\d{8}$/.test(c)) ok = n.includes(c);
+    if (ok) out.push(n); });
+  return [...new Set(out)];
+}
+function kObjEditStart(id) {
+  const o = ((K.buyers && K.buyers.objects) || []).find(x => +x.id === +id); if (!o) return toast("ობიექტი ვერ მოიძებნა");
+  const T = D.tours || {}, tg = kTargets(o.net, o.code, [o.net_obj, o.mg_name]);
+  const ad = tg.length ? (T[tg[0]] || []) : [], md = tg.length ? (T["მ|" + tg[0]] || []) : [];
+  const fo = tg.length ? (D.objects || []).find(x => x.name === tg[0]) : null;
+  K.onew = { id: o.id, net: o.net, net_obj: o.net_obj, code: o.code, mg_addr: o.mg_addr, region: o.region, cluster: o.cluster, shop: o.shop,
+    agent_raw: o.agent_raw || "", merch: o.merch || (fo && fo.merch) || "", buyer_code: o.buyer_code, mg_name: o.mg_name,
+    agent_days: ad, merch_days: md, _tg: tg, _ad0: ad.slice(), _md0: md.slice(), _bi: ad.some(d => d > 5), _mbi: md.some(d => d > 5) };
+  render(); setTimeout(() => { const f = document.querySelector('[data-kof]'); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50);
+}
 function kObjForm(nets, ags) {
-  const v = K.onew || {}, allNets = [...new Set(nets.concat((K.info.nets || [])))].filter(Boolean).sort(kKa);
+  const v = K.onew || {}, ed = !!v.id, allNets = [...new Set(nets.concat((K.info.nets || [])))].filter(Boolean).sort(kKa);
   const agL = [...new Set(ags.concat(K.info.agents || []))].filter(Boolean).sort((a, b) => String(kAgent(a)).localeCompare(String(kAgent(b)), "ka"));
   const B = (K.buyers.stats || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "ka"));
   const fld = ([k, l]) => { const val = esc(v[k] || "");
-    if (k === "net") return `<label><span class="small muted">${l}</span><input name="net" list="kof-nets" value="${val}" placeholder="აირჩიე ან ჩაწერე"><datalist id="kof-nets">${allNets.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`;
+    if (k === "net") return `<label><span class="small muted">${l}</span><input name="net" list="kof-nets" value="${val}" placeholder="აირჩიე ან ჩაწერე" ${ed ? "readonly style=\"opacity:.65\"" : ""}><datalist id="kof-nets">${allNets.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`;
     if (k === "agent_raw") { const ad = v.agent_days || [];
       return `<label class="kofm"><span class="small muted">${l}</span><select name="agent_raw" data-kofm="1"><option value="">—</option>${agL.map(a => `<option value="${esc(a)}" ${a === v.agent_raw ? "selected" : ""}>${esc(kAgent(a) || a)}</option>`).join("")}</select>
-        <span class="kofdays ${v.agent_raw ? "" : "dis"}"><span class="small muted">აგენტის ტურის დღე:</span>${["ორშ", "სამ", "ოთხ", "ხუთ", "პარ"].map((d, i) => `<label class="kofd"><input type="checkbox" name="aday" value="${i + 1}" ${ad.includes(i + 1) ? "checked" : ""} ${v.agent_raw ? "" : "disabled"}>${d}</label>`).join("")}</span></label>`; }
+        ${v._bi ? `<span class="small muted">ტური ორკვირიანია (${ad.map(dLbl).join(", ")}) — დღეები შეცვალე „გუნდში“</span>` : `<span class="kofdays ${v.agent_raw ? "" : "dis"}"><span class="small muted">აგენტის ტურის დღე:</span>${["ორშ", "სამ", "ოთხ", "ხუთ", "პარ"].map((d, i) => `<label class="kofd"><input type="checkbox" name="aday" value="${i + 1}" ${ad.includes(i + 1) ? "checked" : ""} ${v.agent_raw ? "" : "disabled"}>${d}</label>`).join("")}</span>`}</label>`; }
     if (k === "merch") { if (!K.merchs && !K.merchL) { K.merchL = 1; kcall("merchs").then(r => { K.merchs = r || []; render(); }).catch(() => { K.merchs = []; }).finally(() => { K.merchL = 0; }); }
       const M = (K.merchs || []).slice().sort((x, y) => (y.role === "merch") - (x.role === "merch") || String(x.name).localeCompare(String(y.name), "ka")), dd = v.merch_days || [];
       return `<label class="kofm"><span class="small muted">${l} <span class="muted">(თუ ჰყავს)</span></span><select name="merch" data-kofm="1"><option value="">— არ ჰყავს</option>${M.map(m => `<option value="${esc(m.name)}" ${m.name === v.merch ? "selected" : ""}>${esc(m.name)}${m.role === "merch" ? "" : " (აგენტი)"}</option>`).join("")}</select>
         <span class="kofdays ${v.merch ? "" : "dis"}"><span class="small muted">მერჩის დღეები:</span>${["ორშ", "სამ", "ოთხ", "ხუთ", "პარ"].map((d, i) => `<label class="kofd"><input type="checkbox" name="mday" value="${i + 1}" ${dd.includes(i + 1) ? "checked" : ""} ${v.merch ? "" : "disabled"}>${d}</label>`).join("")}</span></label>`; }
     if (k === "buyer_code") return `<label><span class="small muted">${l} <span class="muted">(გაყიდვებთან მისაბმელად)</span></span><input name="buyer_code" list="kof-b" value="${val}" placeholder="კოდი ან დასახელება"><datalist id="kof-b">${B.slice(0, 3000).map(b => `<option value="${esc(b.code)}">${esc(b.name + " · " + (b.net || ""))}</option>`).join("")}</datalist></label>`;
-    return `<label><span class="small muted">${l}</span><input name="${k}" value="${val}"></label>`; };
-  return `<div class="kcard"><div class="kh"><b>＋ ახალი ობიექტი</b><span class="small muted">* სავალდებულო ველები</span></div><form class="kasform" data-kof="1" onsubmit="return false"><div class="kasgrid">${KOF.map(fld).join("")}</div>
+    const ro = ed && ["net", "net_obj", "code", "mg_name"].includes(k);
+    return `<label><span class="small muted">${l}</span><input name="${k}" value="${val}" ${ro ? "readonly style=\"opacity:.65\"" : ""}></label>`; };
+  return `<div class="kcard"><div class="kh"><b>${ed ? "✏️ ობიექტის რედაქტირება" : "＋ ახალი ობიექტი"}</b><span class="small muted">${ed ? (v._tg && v._tg.length ? "ველის აპში: " + esc(v._tg.join(" · ")) : "ველის აპში შესაბამისი ობიექტი ვერ ვიპოვე — შეიცვლება მხოლოდ ცნობარი") : "* სავალდებულო ველები"}</span></div><form class="kasform" data-kof="1" onsubmit="return false"><div class="kasgrid">${KOF.map(fld).join("")}</div>
     <div class="row" style="margin-top:10px"><button class="btn sm pri" data-a="kosave">💾 შენახვა</button><button class="btn sm" data-a="konew">გაუქმება</button></div></form></div>`;
 }
+async function kObjEditSave(form) {
+  const v = K.onew, o = { id: v.id };
+  ["mg_addr", "region", "cluster", "shop", "agent_raw", "merch", "buyer_code"].forEach(k => { const el = form.elements[k]; if (el) o[k] = String(el.value || "").trim(); });
+  const aDays = v._bi ? null : (o.agent_raw ? [...form.querySelectorAll("input[name=aday]:checked")].map(x => +x.value) : []);
+  const mDays = o.merch ? [...form.querySelectorAll("input[name=mday]:checked")].map(x => +x.value) : [];
+  if (o.agent_raw && aDays && !aDays.length) return toast("მიუთითე აგენტის ტურის დღე (ორშ–პარ)");
+  if (o.buyer_code) { const B = K.buyers.stats || []; if (!B.some(b => b.code === o.buyer_code)) { const m = B.find(b => norm(b.name) === norm(o.buyer_code)); if (m) o.buyer_code = m.code; else return toast("მეგაკოს კლიენტის კოდი ვერ ვიპოვე — აირჩიე სიიდან ან დატოვე ცარიელი"); } }
+  if (o.buyer_code === (v.buyer_code || "")) delete o.buyer_code;
+  K.oSaving = true;
+  try {
+    await kcall("objectSet", o);
+    const same = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
+    let tOk = true;
+    for (const n of (v._tg || [])) {
+      if (aDays && !same(aDays, v._ad0)) tOk = !!(await act("setTour", S.pin, n, aDays)) && tOk;
+      if (!same(mDays, v._md0)) tOk = !!(await act("setTour", S.pin, "მ|" + n, mDays)) && tOk;
+    }
+    toast("ობიექტი შეიცვალა ✓" + (tOk ? "" : " · ტური ვერ შეინახა — მიუთითე „გუნდში“"));
+    K.onew = null; K.buyers = null; K.olist = null;
+  } catch (e) { toast(errMsg(e)); } finally { K.oSaving = false; render(); }
+}
 async function kObjSave(form) {
+  if (K.onew && K.onew.id) return kObjEditSave(form);
   if (K.oSaving) return; const o = {}; KOF.forEach(([k]) => { const el = form.elements[k]; if (el) o[k] = String(el.value || "").trim(); });
   o.merch_days = o.merch ? [...form.querySelectorAll("input[name=mday]:checked")].map(x => +x.value) : [];
   const aDays = o.agent_raw ? [...form.querySelectorAll("input[name=aday]:checked")].map(x => +x.value) : [];
@@ -2362,6 +2406,7 @@ Object.assign(A, {
   kasadd(v) { const i = v.indexOf("|"); K.asEd = "new"; K.asNew = { net: v.slice(0, i), mg_name: v.slice(i + 1) }; K.af.k = ""; render(); },
   konew(v) { K.onew = v ? JSON.parse(v) : (K.onew ? null : {}); render(); if (K.onew) setTimeout(() => { const f = document.querySelector('[data-kof]'); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); const i = f && f.querySelector(v ? 'select[name=agent_raw]' : 'input[name=net]'); if (i) i.focus(); }, 50); },
   kosave(v, el) { const f = el.closest("form"); if (f) kObjSave(f); },
+  koedit(v) { if (K.onew && +K.onew.id === +v) { K.onew = null; render(); } else kObjEditStart(v); },
   kclr() { Object.assign(K.f, { nets: K.netLock ? K.f.nets : [], cats: [], l1: [], l2: [], agents: [], brands: [], buyers: [], team: false }); render(); },
   kretry() { K.dashKey = null; K.dashErr = ""; render(); },
   kprodall() { K.prodAll = true; render(); },
