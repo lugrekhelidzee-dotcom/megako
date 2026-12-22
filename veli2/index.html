@@ -1071,10 +1071,12 @@ function pItem(p){const rg=num(p.regular),pp=num(p.price);const pct=p.pct||(rg>0
 
 function agentOrders(){
   const o=S.ord;const dates=D.orderDates;
+  const sw=`<div class="row" style="margin-bottom:8px"><button class="chip ${o.full?"":"on"}" data-a="ofull" data-v="">✓ გაწერა</button><button class="chip ${o.full?"on":""}" data-a="ofull" data-v="1">📊 სრული ფორმა და ფილტრები</button></div>`;
+  if(o.full&&dates.length)return `<div class="aform">${sw}</div>`+mOrders(true);
   if(!dates.length)return `<div class="aform"><div class="empty"><b>შეკვეთები ჯერ არ არის ატვირთული</b>როცა მენეჯერი ქსელის შეკვეთას ატვირთავს, შენი ობიექტების შეკვეთა აქ გამოჩნდება.</div></div>`;
   if(!o.date||!dates.includes(o.date)){o.date=dates[0];o.rows=null}
   if(o.rows===null&&!o.loading){o.loading=true;run("getOrders",o.date,S.who,"",auth()).then(r=>{o.rows=r;o.loading=false;ordSync(r);render()}).catch(e=>{o.loading=false;o.rows=[];if(!authFail(e)){toast(errMsg(e));render()}})}
-  let h=`<div class="aform"><div class="row" style="justify-content:space-between"><h2>ჩემი შეკვეთა</h2>
+  let h=`<div class="aform">${sw}<div class="row" style="justify-content:space-between"><h2>ჩემი შეკვეთა</h2>
     <select id="ordd" data-ch="ordd" style="width:auto">${dates.map(d=>opt(d,fmtDate(d),o.date)).join("")}</select></div>`;
   if(o.loading||o.rows===null)return h+`<div class="empty"><b>იტვირთება…</b></div></div>`;
   if(!o.rows.length)return h+`<div class="empty"><b>${fmtDate(o.date)}-ზე შენს ობიექტებზე შეკვეთა არ არის</b>აირჩიე სხვა თარიღი ზემოთ.</div></div>`;
@@ -1406,7 +1408,7 @@ function ocOf(r){if(r._oc)return r._oc;const d=OCAT.d||{b:{},n:{}};const b=Strin
   if(!m){const mm=String(r.product||"").match(/(\d{12,14})\s*$/);if(mm)m=d.b[mm[1].replace(/^0+/,"")]}
   const c=r.category||(m&&m[0])||"",l1=(m&&(m[0]===c||!r.category||m[0].slice(0,5)===c.slice(0,5))?m[1]:"")||"";
   if(OCAT.d)r._oc=[c||"კატეგორიის გარეშე",l1||"—"];return [c||"კატეგორიის გარეშე",l1||"—"]}
-function mOrders(){const im=S.imp;const mo=S.mo;ocLoad();
+function mOrders(ag){const im=ag?null:S.imp;const mo=S.mo;ocLoad();if(ag&&mo.who!==S.who){mo.who=S.who;mo.rows=null;mo.ag="";mo.sc="";if(mo.view==="sl")mo.view=""}
   let h=`<section class="qa"><h2>ქსელის შეკვეთის ატვირთვა</h2>
   <div class="small muted">ატვირთე „მთავარი“ ან „ყველა_ქსელი_გაერთიანებული“ Excel ფაილი (ერთი ხაზი = ობიექტი + პროდუქტი). საჭირო სვეტები: <b>აგენტი, ობიექტი, ნომენკლატურა, რაოდენობა</b>; სასურველია თარიღი, ქსელი, ფასი. იმავე თარიღისა და ქსელის ძველი შეკვეთა ჩანაცვლდება.</div>
   <label class="upl">${im&&im.loading?"იკითხება…":"📄 აირჩიე შეკვეთის ფაილი (.xlsx)"}<input type="file" accept=".xlsx,.xls,.csv" data-xls="order"></label>`;
@@ -1418,13 +1420,14 @@ function mOrders(){const im=S.imp;const mo=S.mo;ocLoad();
   h+=`</section>`;
   h+=autoBox();
   if(im&&im.unmatched&&im.unmatched.length)h+=aliasBox(im.unmatched);
+  if(ag)h="";
   const dates=D.orderDates;
   if(!dates.length)return h+`<div class="empty"><b>შეკვეთები ჯერ არ არის</b>ატვირთე პირველი ფაილი ზემოთ.</div>`;
   if(!mo.date||!dates.includes(mo.date)){mo.date=dates[0];mo.rows=null}
   if(!mo.date2||!dates.includes(mo.date2)||mo.date2>mo.date){mo.date2=mo.date;mo.rows=null}
   const rng=dates.filter(d=>d>=mo.date2&&d<=mo.date);
   if(mo.rows===null&&!mo.loading){mo.loading=true;const key=mo.date2+"|"+mo.date;mo.key=key;
-    (async()=>{const out=[];for(let i=0;i<rng.length;i+=4){const part=await Promise.all(rng.slice(i,i+4).map(d=>run("getOrders",d,"",S.pin).then(r=>(r||[]).map(x=>Object.assign(x,{odate:d})))));part.forEach(a=>out.push(...a))}return out})()
+    (async()=>{const out=[];for(let i=0;i<rng.length;i+=4){const part=await Promise.all(rng.slice(i,i+4).map(d=>(ag?run("getOrders",d,S.who,"",auth()):run("getOrders",d,"",S.pin)).then(r=>(r||[]).map(x=>Object.assign(x,{odate:d})))));part.forEach(a=>out.push(...a))}return out})()
     .then(r=>{if(mo.key!==key)return;mo.rows=r;mo.loading=false;render()}).catch(e=>{if(mo.key!==key)return;mo.loading=false;mo.rows=[];toast(errMsg(e));render()})}
   h+=`<h2>შეკვეთები აგენტების მიხედვით${rng.length>1?` <span class="small muted">· ${fmtDate(mo.date2)} — ${fmtDate(mo.date)} (${rng.length} დღე)</span>`:""}</h2>`;
   const OTH="სხვა ობიექტები (არა ჩემი აგენტები)";
@@ -1436,14 +1439,14 @@ function mOrders(){const im=S.imp;const mo=S.mo;ocLoad();
   h+=`<div class="filters"><span class="morng"><label for="mod2">-დან</label><select id="mod2" data-ch="mod2">${dates.filter(d=>d<=mo.date).map(d=>opt(d,fmtDate(d),mo.date2)).join("")}</select><label for="mod">-მდე</label><select id="mod" data-ch="mod">${dates.map(d=>opt(d,fmtDate(d),mo.date)).join("")}</select>${mo.date2!==mo.date?`<button class="chip" data-a="mo1d">ერთი დღე</button>`:`<button class="chip" data-a="mo7d">ბოლო 7 დღე</button>`}<button class="chip" data-a="moxl">⬇ Excel</button></span>
   <select id="monet" data-ch="mo-net">${opt("","ყველა ქსელი",mo.net)}${nets.map(n=>opt(n,n,mo.net)).join("")}</select>
   <select id="most" data-ch="mo-st">${opt("","ყველა ხაზი",mo.st||"")}${opt("ok","✓ გაწერილი",mo.st||"")}${opt("no","✗ გაუწერელი",mo.st||"")}</select>
-  <select id="mosc" data-ch="mo-sc">${opt("","მთლიანი შეკვეთა",mo.sc||"")}${opt("mine","მხოლოდ ჩემი აგენტები",mo.sc||"")}${opt("other","მხოლოდ სხვა ობიექტები",mo.sc||"")}</select>
-  ${msel("moag",agl.map(n=>({v:n,l:n})),mo.ag,v=>{mo.ag=v;mo.open=null})}
+  ${ag?"":`<select id="mosc" data-ch="mo-sc">${opt("","მთლიანი შეკვეთა",mo.sc||"")}${opt("mine","მხოლოდ ჩემი აგენტები",mo.sc||"")}${opt("other","მხოლოდ სხვა ობიექტები",mo.sc||"")}</select>
+  ${msel("moag",agl.map(n=>({v:n,l:n})),mo.ag,v=>{mo.ag=v;mo.open=null})}`}
   ${(()=>{const cs={};all.forEach(r=>{const[c,l]=ocOf(r);(cs[c]=cs[c]||new Set()).add(l)});const cl=Object.keys(cs).sort((a,b)=>a.localeCompare(b,"ka"));if(mo.cat&&mo.rows&&!cs[mo.cat])mo.cat="";const ll=mo.cat?[...cs[mo.cat]].sort((a,b)=>a.localeCompare(b,"ka")):[];if(mo.l1&&!ll.includes(mo.l1))mo.l1="";
     return `<select id="mocat" data-ch="mo-cat">${opt("","ყველა კატეგორია",mo.cat||"")}${cl.map(n=>opt(n,n,mo.cat||"")).join("")}</select>${mo.cat?`<select id="mol1" data-ch="mo-l1">${opt("","ყველა ქვეკატეგორია",mo.l1||"")}${ll.map(n=>opt(n,n,mo.l1||"")).join("")}</select>`:""}`})()}
   <div class="sugw"><input type="text" id="moq" data-in="moq" value="${esc(mo.q)}" placeholder="ობიექტი, პროდუქტი, შტრიხკოდი…" autocomplete="off">${moSug(all,mo,agKey)}</div>
   ${mo.net||(mo.ag&&mo.ag.length)||mo.q||mo.sc||mo.st||mo.cat?`<button class="btn ghost" data-a="moclr">ფილტრის მოხსნა</button>`:""}</div>
-  <div class="row"><button class="chip ${mo.view!=="prod"&&mo.view!=="sl"?"on":""}" data-a="moview" data-v="ag">აგენტებით / ობიექტებით</button><button class="chip ${mo.view==="prod"?"on":""}" data-a="moview" data-v="prod">პროდუქტების ჯამი</button><button class="chip ${mo.view==="sl"?"on":""}" data-a="moview" data-v="sl">📦 სერვის ლეველი</button></div>`;
-  if(mo.view==="sl")return h+slView();
+  <div class="row"><button class="chip ${mo.view!=="prod"&&mo.view!=="sl"?"on":""}" data-a="moview" data-v="ag">აგენტებით / ობიექტებით</button><button class="chip ${mo.view==="prod"?"on":""}" data-a="moview" data-v="prod">პროდუქტების ჯამი</button>${ag?"":`<button class="chip ${mo.view==="sl"?"on":""}" data-a="moview" data-v="sl">📦 სერვის ლეველი</button>`}</div>`;
+  if(mo.view==="sl"&&!ag)return h+slView();
   if(mo.loading||mo.rows===null)return h+`<div class="empty"><b>იტვირთება…</b></div>`;
   const fqw=norm(mo.q).replace(/["'„“”«»(),.\/\-]/g," ").split(/\s+/).filter(Boolean),fq=fqw.length;
   const fqOk=r=>{const t=norm(r.object+" "+r.address+" "+r.product+" "+r.barcode+" "+(r.category||"")+" "+(r.agent||r.raw||"")).replace(/["'„“”«»(),.\/\-]/g," ");return fqw.every(w=>t.includes(w))};
@@ -1452,22 +1455,25 @@ function mOrders(){const im=S.imp;const mo=S.mo;ocLoad();
   h+=`<div class="stats"><div class="stat"><span>ჯამი, ₾</span><b>${money(rows.reduce((s,r)=>s+r.sum,0))}</b><span class="small muted">${new Set(rows.map(r=>r.network+"|"+r.object)).size} ობ. · ${rows.length} პოზ. · ${qtyf(rows.reduce((s,r)=>s+(+r.qty||0),0))} ც.</span></div><div class="stat"><span>ჩემი აგენტები, ₾</span><b>${money(mt.s)}</b><span class="small muted">${qtyf(mt.q)} ც.</span></div><div class="stat good"><span>✓ გაწერილი, ₾</span><b>${money(mt.os)}</b><span class="small muted">${qtyf(mt.oq)} ც. · ${pc}%</span></div><div class="stat ${mt.ns?"bad":""}"><span>✗ გაუწერელი, ₾</span><b>${money(mt.ns)}</b><span class="small muted">${qtyf(mt.nq)} ც.</span></div><div class="stat"><span>სხვა ობიექტები, ₾</span><b>${money(rows.filter(r=>r.other).reduce((s,r)=>s+r.sum,0))}</b></div></div>`;
   if(!rows.length)return h+`<div class="empty"><b>ამ ფილტრით შეკვეთა არ მოიძებნა</b>შეცვალე თარიღი, ქსელი ან აგენტი.</div>`;
   if(mo.view==="prod"){const G={};rows.forEach(r=>{const[c,l]=ocOf(r);const g=(G[c]=G[c]||{c,qty:0,sum:0,objs:new Set(),L:{}});g.qty+=r.qty;g.sum+=r.sum;g.objs.add(r.network+"|"+r.object);const s=(g.L[l]=g.L[l]||{l,qty:0,sum:0,objs:new Set(),rows:[]});s.qty+=r.qty;s.sum+=r.sum;s.objs.add(r.network+"|"+r.object);s.rows.push(r)});
-    const pt=rs=>{const bp={};rs.forEach(r=>{const k=r.barcode||r.product;const e=bp[k]=bp[k]||{product:r.product,barcode:r.barcode,objs:new Set(),qty:0,sum:0,mine:0,okq:0,oks:0};e.objs.add(r.network+"|"+r.object);e.qty+=r.qty;e.sum+=r.sum;if(!r.other)e.mine+=r.qty;if(!r.other&&r.ok){e.okq+=r.qty;e.oks+=r.sum}});return Object.values(bp).sort((a,b)=>b.qty-a.qty)};
+    const pt=rs=>{const bp={};rs.forEach(r=>{const k=r.barcode||r.product;const e=bp[k]=bp[k]||{k,product:r.product,barcode:r.barcode,objs:new Set(),qty:0,sum:0,mine:0,okq:0,oks:0,rows:[]};e.rows.push(r);e.objs.add(r.network+"|"+r.object);e.qty+=r.qty;e.sum+=r.sum;if(!r.other)e.mine+=r.qty;if(!r.other&&r.ok){e.okq+=r.qty;e.oks+=r.sum}});return Object.values(bp).sort((a,b)=>b.qty-a.qty)};
     const op=S.mo.cop=S.mo.cop||{};const gl=Object.values(G).sort((a,b)=>b.sum-a.sum);
     return h+`${OCAT.loading?`<div class="small muted">კატეგორიები იტვირთება…</div>`:""}<div class="tbl"><table><thead><tr><th>კატეგორია / ქვეკატეგორია / ნომენკლატურა</th><th class="n">ობიექტი</th><th class="n">რაოდენობა</th><th class="n">მ.შ. ჩემი აგენტები</th><th class="n">✓ გაწერილი</th><th class="n">ჯამი, ₾</th><th class="n">✓ გაწერილი, ₾</th></tr></thead><tbody>${gl.map(g=>{const gk="c|"+g.c,go=op[gk]!=null?op[gk]:!!(mo.cat||fq);
       return `<tr class="trow" data-a="mocop" data-v="${esc(gk)}" style="background:var(--soft,#f3f6f4)"><td><b>${go?"▾":"▸"} ${esc(g.c)}</b></td><td class="n">${g.objs.size}</td><td class="n"><b>${qtyf(g.qty)}</b></td><td></td><td></td><td class="n"><b>${money(g.sum)}</b></td><td></td></tr>`+(go?Object.values(g.L).sort((a,b)=>b.qty-a.qty).map(s=>{const sk="l|"+g.c+"|"+s.l,so=op[sk]!=null?op[sk]:!!(mo.l1||fq);
-        return `<tr class="trow" data-a="mocop" data-v="${esc(sk)}"><td style="padding-left:22px"><b>${so?"▾":"▸"} ${esc(s.l)}</b></td><td class="n">${s.objs.size}</td><td class="n"><b>${qtyf(s.qty)}</b></td><td></td><td></td><td class="n">${money(s.sum)}</td><td></td></tr>`+(so?pt(s.rows).map(e=>`<tr><td style="padding-left:44px">${esc(e.product)}${e.barcode?`<br><span class="small muted mono">${esc(e.barcode)}</span>`:""}</td><td class="n">${e.objs.size}</td><td class="n">${qtyf(e.qty)}</td><td class="n">${qtyf(e.mine)}</td><td class="n">${qtyf(e.okq)}</td><td class="n">${money(e.sum)}</td><td class="n">${money(e.oks)}</td></tr>`).join(""):"")}).join(""):"")}).join("")}</tbody></table></div>`}
+        return `<tr class="trow" data-a="mocop" data-v="${esc(sk)}"><td style="padding-left:22px"><b>${so?"▾":"▸"} ${esc(s.l)}</b></td><td class="n">${s.objs.size}</td><td class="n"><b>${qtyf(s.qty)}</b></td><td></td><td></td><td class="n">${money(s.sum)}</td><td></td></tr>`+(so?pt(s.rows).map(e=>{const pk="p|"+g.c+"|"+s.l+"|"+e.k,po=!!op[pk];return `<tr class="trow" data-a="mocop" data-v="${esc(pk)}"><td style="padding-left:44px">${po?"▾":"▸"} ${esc(e.product)}${e.barcode?`<br><span class="small muted mono">${esc(e.barcode)}</span>`:""}</td><td class="n">${e.objs.size}</td><td class="n">${qtyf(e.qty)}</td><td class="n">${qtyf(e.mine)}</td><td class="n">${qtyf(e.okq)}</td><td class="n">${money(e.sum)}</td><td class="n">${money(e.oks)}</td></tr>`+(po?moProdObjs(e.rows):"")}).join(""):"")}).join(""):"")}).join("")}</tbody></table></div>`}
   if(mo.view==="prod0"){const bp={};rows.forEach(r=>{const k=r.barcode||r.product;const e=bp[k]=bp[k]||{product:r.product,barcode:r.barcode,category:r.category,objs:new Set(),qty:0,sum:0,mine:0,okq:0,oks:0};e.objs.add(r.network+"|"+r.object);e.qty+=r.qty;e.sum+=r.sum;if(!r.other)e.mine+=r.qty;if(!r.other&&r.ok){e.okq+=r.qty;e.oks+=r.sum}});
     const pl=Object.values(bp).sort((a,b)=>b.sum-a.sum);
     return h+`<div class="tbl"><table><thead><tr><th>ნომენკლატურა</th><th>კატეგორია</th><th class="n">ობიექტი</th><th class="n">რაოდენობა</th><th class="n">მ.შ. ჩემი აგენტები</th><th class="n">✓ გაწერილი</th><th class="n">✗ გაუწერელი</th><th class="n">ჯამი, ₾</th><th class="n">✓ გაწერილი, ₾</th></tr></thead><tbody>${pl.map(e=>`<tr><td>${esc(e.product)}${e.barcode?`<br><span class="small muted mono">${esc(e.barcode)}</span>`:""}</td><td>${esc(e.category||"")}</td><td class="n">${e.objs.size}</td><td class="n">${qtyf(e.qty)}</td><td class="n">${qtyf(e.mine)}</td><td class="n">${qtyf(e.okq)}</td><td class="n">${qtyf(e.mine-e.okq)}</td><td class="n">${money(e.sum)}</td><td class="n">${money(e.oks)}</td></tr>`).join("")}</tbody></table></div>`}
   const by={};rows.forEach(r=>{const k=r.other?"__other":r.agent||("? "+r.raw);(by[k]=by[k]||{agent:r.agent,raw:r.raw,other:!!r.other,rows:[]}).rows.push(r)});
   const groups=Object.values(by).sort((a,b)=>a.other-b.other||(!a.agent)-(!b.agent)||String(a.agent||a.raw).localeCompare(String(b.agent||b.raw),"ka"));
   const un=[...new Set(rows.filter(r=>!r.agent&&r.raw).map(r=>r.raw))];
-  if(un.length)h+=aliasBox(un);
+  if(un.length&&!ag)h+=aliasBox(un);
   h+=`<div class="tbl"><table><thead><tr><th>აგენტი</th><th>ქსელები</th><th class="n">ობიექტი</th><th class="n">პოზიცია</th><th class="n">რაოდენობა</th><th class="n">ჯამი, ₾</th><th class="n">✓ გაწერილი, ₾</th><th class="n">✗ გაუწერელი, ₾</th></tr></thead><tbody>${groups.map(g=>{const gs=okSplit(g.rows,r=>r.ok);const k=g.other?"__other":g.agent||("? "+g.raw);const objs=new Set(g.rows.map(r=>r.network+"|"+r.object));const sum=g.rows.reduce((s,r)=>s+r.sum,0);
     return `<tr class="trow ${g.agent||g.other?"":"st-late"}" data-a="motog" data-v="${esc(k)}"><td><b>${g.other?"🏬 "+OTH:esc(g.agent||g.raw||"აგენტის გარეშე")}</b>${g.other?`<br><span class="small muted">ქსელის დანარჩენი შეკვეთა — აგენტები არ ჩანს</span>`:g.agent?"":`<br><span class="small" style="color:var(--bad)">არ არის მიბმული აპის აგენტზე</span>`}</td><td>${esc([...new Set(g.rows.map(r=>r.network))].join(", "))}</td><td class="n">${objs.size}</td><td class="n">${g.rows.length}</td><td class="n">${qtyf(g.rows.reduce((s,r)=>s+(+r.qty||0),0))}</td><td class="n">${money(sum)}</td><td class="n">${g.other?"—":money(gs.os)}</td><td class="n">${g.other?"—":money(gs.ns)}</td></tr>`+
       (mo.open===k||groups.length===1?`<tr class="detail"><td colspan="8">${objBreak(g.rows)}</td></tr>`:"")}).join("")}</tbody></table></div>`;
   return h}
+// პროდუქტი → რომელმა ობიექტებმა შეუკვეთეს
+function moProdObjs(rs){const by={};rs.forEach(r=>{const k=r.network+"|"+r.object;const o=by[k]=by[k]||{net:r.network,obj:r.object,addr:r.address,ag:r.other?"":(r.agent||r.raw||""),other:!!r.other,qty:0,sum:0,okq:0,days:new Set()};o.qty+=+r.qty||0;o.sum+=+r.sum||0;if(!r.other&&r.ok)o.okq+=+r.qty||0;if(r.odate)o.days.add(r.odate)});
+  return Object.values(by).sort((a,b)=>b.qty-a.qty).map(o=>`<tr class="small"><td style="padding-left:66px"><span class="kind">${esc(o.net)}</span> ${esc(o.obj)}${o.addr&&o.addr!==o.obj?`<br><span class="muted">${esc(o.addr)}</span>`:""}<br><span class="muted">${o.other?"სხვა ობიექტი":esc(o.ag||"აგენტის გარეშე")}${o.days.size>1?" · "+o.days.size+" დღე":o.days.size?" · "+esc(fmtShort([...o.days][0])):""}</span></td><td></td><td class="n">${qtyf(o.qty)}</td><td class="n">${o.other?"":qtyf(o.qty)}</td><td class="n">${o.okq?qtyf(o.okq):""}</td><td class="n">${money(o.sum)}</td><td></td></tr>`).join("")}
 function autoBox(){const L=D.importLog||[];const op=S.abOpen!=null?S.abOpen:ls.get("mg.abOpen")==="1";
   const head=`<div class="row" style="justify-content:space-between"><h2>ავტომატური შეკვეთები ფოსტიდან</h2><span class="row"><button class="btn" data-a="mailnow" ${S.mailBusy?"disabled":""}>${S.mailBusy?"მოწმდება…":"ფოსტის შემოწმება ახლა"}</button><button class="btn ghost" data-a="abtog" aria-expanded="${op}">${op?"▴ ჩაკეცვა":"▾ გაშლა"}</button></span></div>`;
   if(!op){const r=L[0];return `<section class="qa">${head}${r?`<div class="abline small muted"><span>ბოლო: <span class="mono">${esc(r.time)}</span></span><span>${esc(r.from)} · ${esc(fmtDate(r.date))} · ${esc(r.rows)} ხაზი</span><span style="${/შეცდომა/.test(r.status)?"color:var(--bad)":""}">${esc(r.status)}</span></div>`:`<div class="small muted">ჯერ არცერთი წერილი არ დამუშავებულა.</div>`}</section>`}
@@ -1704,11 +1710,12 @@ const A={
   omf(v){S.ord.mf=v;render()},
   osug(v){S.ord.q=v;S.ord.netOpen={};const i=$("#ordq");if(i){i.value=v;i.blur()}ordUpdate(false)},
   motog(v){S.mo.open=S.mo.open===v?null:v;render()},
+  ofull(v){S.ord.full=!!v;render()},
   mo1d(){S.mo.date2=S.mo.date;S.mo.rows=null;S.mo.open=null;render()},
   mo7d(){const ds=D.orderDates||[];const t=Date.parse(S.mo.date)-6*864e5;const f=ds.filter(d=>d<=S.mo.date&&Date.parse(d)>=t);S.mo.date2=f.length?f[f.length-1]:S.mo.date;S.mo.rows=null;S.mo.open=null;render()},
   async mailnow(){S.mailBusy=true;render();const r=await act("checkMailNow",S.pin);S.mailBusy=false;if(r){S.mo.rows=null;toast(r.files?"დამუშავდა "+r.files+" ფაილი":"ახალი შეკვეთის წერილი არ არის")}render()},
   moclr(){S.mo.cat="";S.mo.l1="";S.mo.net="";S.mo.ag="";S.mo.q="";S.mo.sc="";S.mo.st="";S.mo.open=null;render()},
-  moview(v){S.mo.view=v;S.mo.open=null;render()},mocop(v){const o=S.mo.cop=S.mo.cop||{};const mo=S.mo;const def=v.startsWith("c|")?!!(mo.cat||norm(mo.q)):!!(mo.l1||norm(mo.q));o[v]=!(o[v]!=null?o[v]:def);render()},
+  moview(v){S.mo.view=v;S.mo.open=null;render()},mocop(v){const o=S.mo.cop=S.mo.cop||{};const mo=S.mo;const def=v.startsWith("p|")?false:v.startsWith("c|")?!!(mo.cat||norm(mo.q)):!!(mo.l1||norm(mo.q));o[v]=!(o[v]!=null?o[v]:def);render()},
   impx(){S.imp=null;render()},pimpx(){S.pimp=null;render()},
   async impsave(){const im=S.imp;if(!im||!im.rows)return;
     let rows=im.dates.length?im.rows.filter(r=>r.date===im.date):im.rows.map(r=>Object.assign({},r,{date:im.date}));
