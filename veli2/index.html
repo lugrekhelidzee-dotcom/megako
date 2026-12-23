@@ -3101,6 +3101,13 @@ async function offWrap(key, fn) {
 }
 { const _run = run; run = (fn, ...a) => OFF_RUN.test(fn) ? offWrap(offKey("run:" + fn, a), () => _run(fn, ...a)) : _run(fn, ...a); }
 { const _k = kcall; kcall = (op, a) => OFF_KAM.test(op) ? offWrap(offKey("kam:" + op, a || {}), () => _k(op, a)) : _k(op, a); }
+/* სწრაფი ფილტრები: გაყიდვების ერთხელ მოთხოვნილი შედეგები მეხსიერებაში რჩება (10 წთ), ცვლილებისას იშლება */
+const KMEMO = new Map(), KMEMO_OPS = /^(dash|dashObjs|facets|buyers|buyer|info|cats|pf)$/, KREAD = /^(docs|assort|digest|noorder|shipped|promoEffect|promosAll|pcheck|prodcat|merchs|newObjects|tplan)$/;
+{ const _k = kcall; kcall = (op, a) => {
+  if (KMEMO_OPS.test(op)) { const key = (typeof S !== "undefined" ? S.who : "") + "|" + op + "|" + JSON.stringify(a || {}), c = KMEMO.get(key); if (c && Date.now() - c.t < 6e5) return c.p;
+    const pr = _k(op, a); KMEMO.set(key, { t: Date.now(), p: pr }); pr.catch(() => KMEMO.delete(key)); if (KMEMO.size > 300) KMEMO.delete(KMEMO.keys().next().value); return pr; }
+  if (!KREAD.test(op) && !(op === "pcheck" && !(a && a.run))) KMEMO.clear();
+  return _k(op, a); }; }
 function offBadge() {
   let b = document.getElementById("offb");
   if (!OFF.at && navigator.onLine) { if (b) b.remove(); return; }
