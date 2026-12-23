@@ -903,15 +903,38 @@ function objItems(me,mgr){return()=>{const mine=me?myObjects(me):[];const set={}
   const g=[];if(mine.length)g.push({title:mgr?me+" — ობიექტები":"ჩემი ობიექტები",items:mine.map(map)});
   g.push({title:mine.length?"სხვა ობიექტები":"",items:D.objects.filter(o=>!set[o.name]).map(map)});return g}}
 
-const AT={mysales:"ჩემი გაყიდვები",send:"ფოტოები",orders:"შეკვეთები",promo:"აქციები",tours:"ობიექტები და ტურები",tasks:"დავალებები",files:"ფაილები",chat:"ჩატი"};
+const AT={mysales:"ჩემი გაყიდვები",pf:"გეგმა / ფაქტი",send:"ფოტოები",orders:"შეკვეთები",promo:"აქციები",tours:"ობიექტები და ტურები",tasks:"დავალებები",files:"ფაილები",chat:"ჩატი"};
 const DN=["სულ","ორშ","სამ","ოთხ","ხუთ","პარ"];
 function aView(){
   const v=S.atab;
   const hdr=`<header class="v2top"><div class="lgm">MG</div><div class="tt">${AT[v]&&v!=="home"?AT[v]:"გამარჯობა, "+esc(S.who.split(" ")[0])}<small>${roleLabel(roleOf(S.who))} · ${todayLine()}</small></div><button class="ib" data-a="refresh" title="განახლება">${svg("refresh")}</button><button class="ib" data-a="logout" title="გასვლა">${svg("out")}</button></header>`;
   if(!AT[v]||(v==="orders"&&roleOf(S.who)==="merch"))return hdr+homeView();
   const back=`<div class="back"><button class="btn ghost" data-a="atab" data-v="home">← მთავარი</button><h2>${AT[v]}</h2></div>`;
-  const body=v==="mysales"?kMySales():v==="promo"?promoView(S.who):v==="chat"?chatView():v==="orders"?agentOrders():v==="tours"?toursView():v==="tasks"?tasksView():v==="files"?filesView():agentSend(0);
+  const body=v==="mysales"?kMySales():v==="pf"?agentPf():v==="promo"?promoView(S.who):v==="chat"?chatView():v==="orders"?agentOrders():v==="tours"?toursView():v==="tasks"?tasksView():v==="files"?filesView():agentSend(0);
   return hdr+back+body}
+/* აგენტის გეგმა / ფაქტი (JDE-ს ფაილიდან, მხოლოდ საკუთარი) */
+const APF={who:"",ym:0,d:null,busy:false,err:""};
+function agentPf(){
+  if(APF.who!==S.who)Object.assign(APF,{who:S.who,ym:0,d:null,busy:false,err:""});
+  if(!APF.d&&!APF.busy){APF.busy=true;kcall("pf",{ym:APF.ym}).then(r=>{APF.d=r||{};APF.busy=false;render()}).catch(e=>{APF.busy=false;APF.d={};APF.err=errMsg(e);if(!authFail(e))render()})}
+  if(!APF.d)return `<div class="aform"><div class="empty"><b>იტვირთება…</b></div></div>`;
+  const d=APF.d;if(!d.mine||!d.mine.length)return `<div class="aform"><div class="empty"><b>გეგმა / ფაქტი ჯერ არ ჩანს</b>${esc(APF.err||"ამ თვის ფაილში შენი სტრიქონი ვერ ვიპოვე — მიმართე მენეჯერს.")}</div></div>`;
+  const m=String(d.period||"").match(/(\d{2})\.(\d{2})\.(\d{4})\s*-\s*(\d{2})\.(\d{2})\.(\d{4})/);
+  const el=m?+m[4]:0,dim=m?new Date(+m[6],+m[5],0).getDate():30;
+  const tp=d.mine.reduce((a,r)=>a+(+r.plan||0),0),tf=d.mine.reduce((a,r)=>a+(+r.fact||0),0),p=pct(tf,tp),need=el/dim*100;
+  const proj=el?Math.round(tf/el*dim):0,left=Math.max(0,tp-tf),dleft=Math.max(0,dim-el);
+  const dk=[...new Set(Object.values(d.days||{}).flatMap(o=>Object.keys(o)))].sort().slice(-10);
+  const dv=k=>Object.values(d.days||{}).reduce((a,o)=>a+(+o[k]||0),0);
+  const ms=(d.months||[]).length>1?`<select data-ch="apfym">${d.months.map(x=>`<option value="${x}" ${x===d.ym?"selected":""}>${kYm(x)}</option>`).join("")}</select>`:"";
+  let h=`<div class="aform"><div class="kh" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.period||"")}</b>${ms}<span class="small muted">განახლდა ${esc(d.at||"")}</span></div>
+  <div class="kpis" style="margin:10px 0"><div class="kpi"><div class="muted">გეგმა</div><div class="v">${kmoney(tp)}</div></div><div class="kpi acc"><div class="muted">ფაქტი</div><div class="v">${kmoney(tf)}</div></div>
+  <div class="kpi ${p>=need?"good":"warn"}"><div class="muted">შესრულება (დღე ${el}/${dim})</div><div class="v">${p}%</div></div><div class="kpi"><div class="muted">პროგნოზი თვის ბოლოს</div><div class="v">${kmoney(proj)} · ${pct(proj,tp)}%</div></div></div>
+  ${pbar(p)}
+  <div class="small" style="margin:10px 0">${left?`გეგმამდე დარჩა <b>${kmoney(left)}</b>${dleft?` — დღეში საშუალოდ <b>${kmoney(Math.round(left/dleft))}</b> (${dleft} დღე)`:""}`:"🎉 გეგმა შესრულებულია!"}</div>`;
+  if(d.mine.length>1)h+=`<div class="ktw"><table class="kt"><thead><tr><th>კოდი</th><th>გეგმა</th><th>ფაქტი</th><th>%</th></tr></thead><tbody>${d.mine.map(r=>`<tr><td>${esc(r.ag)}</td><td>${kmoney(r.plan)}</td><td>${kmoney(r.fact)}</td><td>${pct(r.fact,r.plan)}%</td></tr>`).join("")}</tbody></table></div>`;
+  if(dk.length)h+=`<div class="kh" style="margin-top:12px"><b>ბოლო დღეები</b></div><div class="ktw"><table class="kt"><thead><tr>${dk.map(k=>`<th>${k.slice(8)}.${k.slice(5,7)}</th>`).join("")}</tr></thead><tbody><tr>${dk.map(k=>`<td>${kmoney(dv(k))}</td>`).join("")}</tr></tbody></table></div>`;
+  (d.team||[]).filter(t=>+t.plan).forEach(t=>{h+=`<div class="small muted" style="margin-top:12px">გუნდი (${esc(t.sup)}): ${pct(t.fact,t.plan)}% შესრულება</div>`});
+  return h+`</div>`}
 function myTasks(){return D.tasks.filter(t=>t.agent===S.who)}
 function tSeenKey(){return "mg.tseen."+S.who}
 function newTasks(){const s=ls.get(tSeenKey())||"";return myTasks().filter(t=>active(t)&&t.kind!=="შეხსენება"&&String(t.createdAt||"")>s)}
@@ -926,7 +949,7 @@ function homeView(){
   const pm=promosFor(S.who,false).filter(promoNow);const shock=pm.filter(p=>ptypeOf(p)==="shock").length;
   const open=myTasks().filter(active).length,nt=newTasks().length,nf=newFiles().length,fl=myFiles().length;
   const td=todayDay(),objs=myObjects(S.who),tn=td?objs.filter(o=>dOn(tdays(o,S.who),td,tourWeek())).length:0;
-  const tiles=[["send","📷","ფოტოები","გაგზავნა და გაგზავნილი ფოტოები",0,""]].concat(merch?[]:[["mysales","📈","ჩემი გაყიდვები","ობიექტები, კატეგორიები, ზრდა",0,""]])
+  const tiles=[["send","📷","ფოტოები","გაგზავნა და გაგზავნილი ფოტოები",0,""]].concat(merch?[]:[["mysales","📈","ჩემი გაყიდვები","ობიექტები, კატეგორიები, ზრდა",0,""],["pf","🎯","გეგმა / ფაქტი","თვის გეგმის შესრულება",0,""]])
     .concat(merch?[]:[["orders","🧾","შეკვეთები",D.orderDates&&D.orderDates[0]?"ბოლო: "+fmtDate(D.orderDates[0]):"ჯერ არ არის",0,""]])
     .concat([["promo","🏷","აქციები",pm.length?pm.length+" მიმდინარე"+(shock?" · "+shock+" შოკი":""):"დღეს აქცია არ არის",shock,"pr"],
       ["tours","🗺","ობიექტები და ტურები",td?(tn?"დღეს "+tn+" ობიექტი":"დღეს ტური არ გაქვს"):objs.length+" ობიექტი",0,""],
@@ -935,7 +958,7 @@ function homeView(){
   let h="";
   h+=qBanner();
   if(nt)h+=`<button class="banner hotb" data-a="atab" data-v="tasks"><span>📌 ახალი დავალება: ${nt}</span><span>ნახვა ›</span></button>`;
-  h+=`<div class="home">${tiles.map(([v,ic,l,sub,c,cl])=>`<button class="tile" data-a="atab" data-v="${v}"><span class="ic hic ${({send:"g",mysales:"c",orders:"b",promo:"r",tours:"y",tasks:"v",files:"c"})[v]||"g"}">${svg(({send:"rep",mysales:"trend",orders:"orders",promo:"promo",tours:"pin",tasks:"rev",files:"files"})[v]||"all")}</span><span><b>${l}</b><br><span class="small">${esc(sub)}</span></span>${c?`<span class="count ${cl}">${c}</span>`:""}</button>`).join("")}
+  h+=`<div class="home">${tiles.map(([v,ic,l,sub,c,cl])=>`<button class="tile" data-a="atab" data-v="${v}"><span class="ic hic ${({send:"g",pf:"y",mysales:"c",orders:"b",promo:"r",tours:"y",tasks:"v",files:"c"})[v]||"g"}">${svg(({send:"rep",pf:"trend",mysales:"trend",orders:"orders",promo:"promo",tours:"pin",tasks:"rev",files:"files"})[v]||"all")}</span><span><b>${l}</b><br><span class="small">${esc(sub)}</span></span>${c?`<span class="count ${cl}">${c}</span>`:""}</button>`).join("")}
   <button class="tile wide" data-a="atab" data-v="chat"><span class="ic hic b">${svg("chat")}</span><b>ჩატი</b>${chatUnread()?`<span class="count hot">${chatUnread()}</span>`:""}</button></div>`;
   return `<div class="aform">${h}</div>`}
 function tasksView(){
@@ -1781,7 +1804,7 @@ document.addEventListener("change",async e=>{const el=e.target,k=el.dataset.ch;
   if(el.dataset.file==="nf"){const f=el.files[0];el.value="";if(f&&S.nf){S.nf.file=f;if(!S.nf.title)S.nf.title=f.name.replace(/\.[^.]+$/,"")}render();return}
   if(k){const v=el.value;
     if(k.startsWith("q-"))S.q[k.slice(2)]=v;else if(k.startsWith("fl-"))S.fl[k.slice(3)]=v;else if(k.startsWith("rf-")){S.rf[k.slice(3)]=v;S.rf.n=30}else if(k==="sf-net"||k==="sf-from"||k==="sf-to"){S.sf[k.slice(3)]=v;S.sf.n=20}
-    else if(k==="aft")S.af.task=v;else if(k==="ordd"){S.ord.date=v;S.ord.rows=null;S.ord.open={}}else if(k==="mod"){const one=S.mo.date2===S.mo.date;S.mo.date=v;if(one||S.mo.date2>v)S.mo.date2=v;S.mo.rows=null;S.mo.open=null}else if(k==="mod2"){const one=S.mo.date2===S.mo.date;S.mo.date2=v;if(one||S.mo.date<v)S.mo.date=v;S.mo.rows=null;S.mo.open=null}else if(k==="mo-net"){S.mo.net=v;S.mo.open=null}else if(k==="mo-ag"){S.mo.ag=v;S.mo.open=null}else if(k==="mo-sc"){S.mo.sc=v;S.mo.open=null}else if(k==="mo-st"){S.mo.st=v;S.mo.open=null}else if(k==="mo-cat"){S.mo.cat=v;S.mo.l1="";S.mo.open=null}else if(k==="mo-l1"){S.mo.l1=v;S.mo.open=null}
+    else if(k==="aft")S.af.task=v;else if(k==="ordd"){S.ord.date=v;S.ord.rows=null;S.ord.open={}}else if(k==="apfym"){APF.ym=+v;APF.d=null}else if(k==="mod"){const one=S.mo.date2===S.mo.date;S.mo.date=v;if(one||S.mo.date2>v)S.mo.date2=v;S.mo.rows=null;S.mo.open=null}else if(k==="mod2"){const one=S.mo.date2===S.mo.date;S.mo.date2=v;if(one||S.mo.date<v)S.mo.date=v;S.mo.rows=null;S.mo.open=null}else if(k==="mo-net"){S.mo.net=v;S.mo.open=null}else if(k==="mo-ag"){S.mo.ag=v;S.mo.open=null}else if(k==="mo-sc"){S.mo.sc=v;S.mo.open=null}else if(k==="mo-st"){S.mo.st=v;S.mo.open=null}else if(k==="mo-cat"){S.mo.cat=v;S.mo.l1="";S.mo.open=null}else if(k==="mo-l1"){S.mo.l1=v;S.mo.open=null}
     else if(k==="imp-date"&&S.imp)S.imp.date=v;
     else if(k==="nf-to"&&S.nf)S.nf.to=v;else if(k.startsWith("pd-")&&S.pd)S.pd[k.slice(3)]=v;
     render();return}
