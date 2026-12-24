@@ -994,10 +994,12 @@ function toursView(){
     ${ts.map(t=>`<div class="tnote"><span>${t.kind==="შეხსენება"?"🔔":"📌"} <b>შემდეგ ვიზიტზე:</b> ${esc(t.title)}</span>${t.kind==="შეხსენება"?`<button class="btn" data-a="tdone" data-v="${esc(t.id)}">✓</button>`:`<button class="btn" data-a="tgo" data-v="${esc(t.id)}">შესრულება ›</button>`}</div>`).join("")}
     ${S.noteFor===o.name?`<textarea id="ntx" data-in="ntx" rows="2" placeholder="მაგ. შემდეგ ვიზიტზე ფასმაჩვენებლები გამოვცვალო">${esc(S.ntx||"")}</textarea><div class="row"><button class="btn primary" data-a="nsave">შენახვა</button><button class="btn ghost" data-a="nx">გაუქმება</button></div>`
      :`<div class="row"><button class="btn" data-a="tphoto" data-v="${esc(o.name)}">📷 ფოტო</button><button class="btn ghost" data-a="nadd" data-v="${esc(o.name)}">+ შეხსენება შემდეგი ვიზიტისთვის</button></div>`}</div>`};
-  if(!list.length)return `<div class="aform">${h}<div class="empty"><b>${d===9?"ყველა ობიექტს აქვს ტურის დღე":d?DN[d]+"-ზე ობიექტი არ გაქვს":"ვერ მოიძებნა"}</b></div></div>`;
+  const nt=d>=1&&d<=5?all.filter(o=>noTour(o,S.who)).filter(o=>!q||norm(o.name+" "+o.address+" "+o.network).includes(q)):[];
+  const ntBox=()=>!nt.length?"":`<div class="netg box"><h3 style="cursor:pointer" data-a="tnot">${S.tnot?"▾":"▸"} ტურგარეშე ობიექტები · ${nt.length}</h3>${S.tnot?`<div class="small muted" style="margin-bottom:6px">ამ ობიექტებს ტურის დღე არ აქვს მიწერილი — შეგიძლია ნებისმიერ დღეს მიხვიდე.</div>`+nt.slice().sort((a,b)=>String(a.network||"").localeCompare(String(b.network||""),"ka")||a.name.localeCompare(b.name,"ka")).map(o=>card(o).replace('<b>'+esc(o.name)+'</b>','<b>'+esc(o.name)+'</b> <span class="small muted">· '+esc(o.network||"")+'</span>')).join(""):""}</div>`;
+  if(!list.length)return `<div class="aform">${h}<div class="empty"><b>${d===9?"ყველა ობიექტს აქვს ტურის დღე":d?DN[d]+"-ზე ობიექტი არ გაქვს":"ვერ მოიძებნა"}</b></div>${ntBox()}</div>`;
   const by={};list.forEach(o=>{const k=o.network||"—";(by[k]=by[k]||[]).push(o)});
   const withT=o=>tasks.some(t=>t.store===o.name)?0:1;
-  h+=Object.keys(by).sort((a,b)=>a.localeCompare(b,"ka")).map(k=>`<div class="netg box"><h3>${esc(k)} · ${by[k].length}</h3>${by[k].sort((a,b)=>withT(a)-withT(b)||a.name.localeCompare(b.name,"ka")).map(card).join("")}</div>`).join("");
+  h+=Object.keys(by).sort((a,b)=>a.localeCompare(b,"ka")).map(k=>`<div class="netg box"><h3>${esc(k)} · ${by[k].length}</h3>${by[k].sort((a,b)=>withT(a)-withT(b)||a.name.localeCompare(b.name,"ka")).map(card).join("")}</div>`).join("");h+=ntBox();
   return `<div class="aform">${h}</div>`}
 function fileIcon(f){const n=String(f.name||f.url||"").toLowerCase();return /\.(xlsx?|csv)$/.test(n)||n.includes("spreadsheets")?"📊":/\.pdf$/.test(n)?"📕":/\.(jpe?g|png|gif|webp|heic)$/.test(n)?"🖼":/\.docx?$/.test(n)||n.includes("document")?"📄":/\.(mp4|mov|avi)$/.test(n)||n.includes("youtu")?"🎬":/\.pptx?$/.test(n)||n.includes("presentation")?"📽":"📎"}
 function filesView(){const l=myFiles(),nw=S.fnew||{};
@@ -1646,7 +1648,7 @@ const A={
     if(v==="files"){S.fnew={};newFiles().forEach(f=>S.fnew[f.id]=1);const mx=myFiles().map(f=>String(f.time||"")).sort().pop()||"";if(mx)ls.set("mg.fseen."+S.who,mx)}
     if(v==="tours")S.noteFor=null;S.atab=v;render();scrollTo(0,0)},
   tf(v){S.tf=v;render()},
-  tday(v){S.tday=+v;S.noteFor=null;render()},twk(v){S.twk=+v;render()},mtwk(v){S.mtwk=+v;render()},tw2(v){S.tw2=S.tw2||{};S.tw2[v]=!S.tw2[v];render()},
+  tday(v){S.tday=+v;S.noteFor=null;render()},twk(v){S.twk=+v;render()},tnot(){S.tnot=!S.tnot;render()},mtwk(v){S.mtwk=+v;render()},tw2(v){S.tw2=S.tw2||{};S.tw2[v]=!S.tw2[v];render()},
   tgo(v){S.af={task:v,store:"",note:"",photos:[]};S.atab="send";render();scrollTo(0,0)},
   tphoto(v){S.af={task:"",store:v,note:"",photos:[]};S.cbq.afs=null;S.atab="send";render();scrollTo(0,0)},
   async tdone(v){if(await act("submitTask",v,S.who,[],"")){toast("✓ შესრულებულია");render()}},
