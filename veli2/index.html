@@ -763,7 +763,8 @@ const ckSet=(k,v)=>{try{document.cookie=k+"="+(v==null?"":encodeURIComponent(v))
 const ls={get(k){let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==null&&LSCK.test(k)){v=ckGet(k);if(v!=null)try{localStorage.setItem(k,v)}catch(e){}}return v},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}if(LSCK.test(k))ckSet(k,v)}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const API="https:"+"/"+"/bwldyaqpntcslmrywwau.supabase.co/functions/v1/api";
-let run=(fn,...a)=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fn,args:a})}).then(r=>r.json(),()=>{throw new Error("NetworkError: კავშირი ვერ შედგა")}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||"შეცდომა");return j.r});
+// the full data set is sent only when it changed: we send the version we hold (v); the server answers null when it is the same
+let run=(fn,...a)=>fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fn,args:a,v:(fn==="getData"||fn==="call")&&S.dv&&D&&D.agents&&D.agents.length?S.dv:undefined})}).then(r=>r.json(),()=>{throw new Error("NetworkError: კავშირი ვერ შედგა")}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||"შეცდომა");if(j.v){if(fn==="getData"&&j.r)j.r.__v=j.v;else if(fn==="call"&&j.r&&j.r.data)j.r.data.__v=j.v}return j.r});
 const auth=()=>S.who==="__m"?{mgr:S.pin}:{who:S.who,pin:S.apin};
 const ME=()=>S.who==="__m"?"მენეჯერი":S.who;
 const th=(id,w)=>String(id).startsWith("local:")?(ls.get("mg.img."+id)||""):/^https?:/.test(String(id))?String(id):HTTPS+"drive.google.com"+SL+"thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||400);
@@ -868,7 +869,7 @@ async function flushQ(manual){if(S.qBusy)return;let q=qGet().filter(x=>x.who===S
 window.addEventListener("online",()=>setTimeout(()=>flushQ(),1500));
 setInterval(()=>flushQ(),30000);
 function qBanner(){const n=qGet().filter(x=>x.who===S.who).length;return n?`<button class="banner hotb" data-a="qflush"><span>⏳ ${n} გაგზავნა ელოდება ინტერნეტს${S.qBusy?" — იგზავნება…":""}</span><span>ცდა ›</span></button>`:""}
-function setData(d){if(!d.chat)d.chat=D.chat||[];const li=(x)=>x&&x.importLog&&x.importLog[0]?x.importLog[0].time:"";if(S.loaded&&li(d)!==li(D)){S.ord.rows=null;S.mo.rows=null}D=d;S.loaded=true;try{localStorage.setItem("mg.data",JSON.stringify(d))}catch(e){}}
+function setData(d){if(!d){S.loaded=true;return}S.dv=d.__v||null;delete d.__v;try{S.dv?localStorage.setItem("mg.dv",S.dv):localStorage.removeItem("mg.dv")}catch(e){}if(!d.chat)d.chat=D.chat||[];const li=(x)=>x&&x.importLog&&x.importLog[0]?x.importLog[0].time:"";if(S.loaded&&li(d)!==li(D)){S.ord.rows=null;S.mo.rows=null}D=d;S.loaded=true;try{localStorage.setItem("mg.data",JSON.stringify(d))}catch(e){}}
 async function load(silent){try{setData(await run("getData"));render()}catch(e){if(!silent&&!S.loaded)$("#app").innerHTML=`<div class="empty"><b>ცხრილთან კავშირი ვერ შედგა</b>${esc(errMsg(e))}</div>`;else if(!silent)toast(errMsg(e))}}
 
 function render(){
@@ -1816,7 +1817,7 @@ document.addEventListener("change",async e=>{const el=e.target,k=el.dataset.ch;
     render()}});
 
 S.who=ls.get("mg.who");S.pin=ls.get("mg.pin");S.apin=ls.get("mg.apin");if(S.who==="__m"&&!S.pin)S.who=null;if(S.who==="__m"){const t0=ls.get("mg.tab");if(t0&&!/^(login)$/.test(t0))S.tab=t0}if(S.who==="__m"&&S.pin){ls.set("mg.who","__m");ls.set("mg.pin",S.pin)}if(S.who&&S.who!=="__m"&&S.apin){ls.set("mg.who",S.who);ls.set("mg.apin",S.apin)}if(S.who&&S.who!=="__m"&&!S.apin){S.login=S.who;S.who=null}
-try{const c=JSON.parse(localStorage.getItem("mg.data")||"null");if(c&&c.agents){D=c;S.loaded=true;if(S.who&&S.who!=="__m")S.atab=startTab();render()}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem("mg.data")||"null");if(c&&c.agents){D=c;S.dv=localStorage.getItem("mg.dv")||null;S.loaded=true;if(S.who&&S.who!=="__m")S.atab=startTab();render()}}catch(e){}
 load().then(()=>{if(S.who&&S.who!=="__m"){const a=D.agents.find(x=>x.name===S.who);if(!a){S.who=null}else if(!a.hasPin){S.login=S.who;S.who=null;S.apin=null;ls.set("mg.apin",null)}else S.atab=startTab();render()}});
 setInterval(()=>pollChat(),15000);
 setInterval(()=>{const busy=Object.values(S.busy).some(Boolean)||S.cbOpen||(S.imp&&S.imp.rows)||(S.pimp&&S.pimp.rows);const typing=["INPUT","TEXTAREA","SELECT"].includes((document.activeElement||{}).tagName);if(!busy&&!typing&&!document.hidden)load(true)},120000);
@@ -3123,7 +3124,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 setTimeout(offBadge, 1500);
 
 /* ავტომატური განახლება: ახალი ვერსია რომ აიტვირთება, აპი თავისით გადაიტვირთება */
-const APP_BUILD = "20261125091257";
+const APP_BUILD = "20261225094500";
 let verBusy = false, verNew = false;
 async function verCheck() {
   if (verBusy || !/^https?:/.test(location.protocol) || location.hostname === "app.test") return; verBusy = true;
