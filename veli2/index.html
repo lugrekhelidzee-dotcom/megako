@@ -3105,7 +3105,7 @@ async function offWrap(key, fn) {
 { const _run = run; run = (fn, ...a) => OFF_RUN.test(fn) ? offWrap(offKey("run:" + fn, a), () => _run(fn, ...a)) : _run(fn, ...a); }
 { const _k = kcall; kcall = (op, a) => OFF_KAM.test(op) ? offWrap(offKey("kam:" + op, a || {}), () => _k(op, a)) : _k(op, a); }
 /* სწრაფი ფილტრები: გაყიდვების ერთხელ მოთხოვნილი შედეგები მეხსიერებაში რჩება (10 წთ), ცვლილებისას იშლება */
-const KMEMO = new Map(), KMEMO_OPS = /^(dash|dashObjs|facets|buyers|buyer|info|cats|pf)$/, KREAD = /^(docs|assort|digest|noorder|shipped|promoEffect|promosAll|pcheck|prodcat|merchs|newObjects|tplan)$/;
+const KMEMO = new Map(), KMEMO_OPS = /^(dash|dashObjs|facets|buyers|buyer|info|cats|pf)$/, KREAD = /^(notice|docs|assort|digest|noorder|shipped|promoEffect|promosAll|pcheck|prodcat|merchs|newObjects|tplan)$/;
 { const _k = kcall; kcall = (op, a) => {
   if (KMEMO_OPS.test(op)) { const key = (typeof S !== "undefined" ? S.who : "") + "|" + op + "|" + JSON.stringify(a || {}), c = KMEMO.get(key); if (c && Date.now() - c.t < 6e5) return c.p;
     const pr = _k(op, a); KMEMO.set(key, { t: Date.now(), p: pr }); pr.catch(() => KMEMO.delete(key)); if (KMEMO.size > 300) KMEMO.delete(KMEMO.keys().next().value); return pr; }
@@ -5250,6 +5250,26 @@ Object.assign(A, {
     } catch (er) { toast(errMsg(er)); }
   },
 });
+
+/* მენეჯერის შეტყობინება აგენტებს: აპის გახსნისას ერთხელ ამოვარდება (დახურვის შემდეგ აღარ) */
+let NOTICE_ST = "";
+function noticeShow(n) {
+  const key = "mg.notice." + S.who + "." + n.id; try { if (localStorage.getItem(key)) return; } catch (e) {}
+  const w = document.createElement("div");
+  w.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,27,45,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+  const rows = (n.rows || []).map(r => `<tr>${r.map((c, i) => `<td style="padding:6px 8px;${i === 1 ? "font-weight:700" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("");
+  w.innerHTML = `<div style="background:#fff;color:#0f1b2d;border-radius:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:15px">
+    ${n.personal ? `<div style="background:#fff7e0;border:1px solid #f2c94c;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:16px;line-height:1.45">${esc(n.personal)}</div>` : ""}
+    <h3 style="margin:0 0 8px;font-size:19px">${esc(n.title)}</h3>
+    <div style="margin-bottom:10px;line-height:1.45">${esc(n.body)}</div>
+    ${rows ? `<table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table>` : ""}
+    <button style="margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:#0e7c66;color:#fff;font-size:16px;font-weight:700;cursor:pointer">გასაგებია</button></div>`;
+  w.querySelector("button").onclick = () => { try { localStorage.setItem(key, "1"); } catch (e) {} w.remove(); };
+  document.body.appendChild(w);
+}
+{ const _rn = render; render = function () { const o = _rn.apply(this, arguments);
+  try { if (S.who && S.who !== "__m" && kAg() && NOTICE_ST !== S.who) { NOTICE_ST = S.who; kcall("notice", {}).then(n => { if (n && n.id) noticeShow(n); }).catch(() => { setTimeout(() => { NOTICE_ST = ""; }, 60000); }); } } catch (e) {}
+  return o; }; }
 </script>
 </body>
 </html>
